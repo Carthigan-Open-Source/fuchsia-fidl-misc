@@ -3,7 +3,7 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.0.3",
+	"version": "0.1.0",
 	"publisher": "fuchsia-authors",
 	"engines": {
 		"vscode": "^1.10.0"
@@ -55,20 +55,25 @@
 		"watch": "tsc -watch -p ./",
 		"postinstall": "node ./node_modules/vscode/bin/install",
 		"test": "mocha --require ts-node/register ./test/*.test.ts",
-		"build-syntax": "ts-node ./tools/generate-syntax.ts > ./syntaxes/fidl.tmLanguage.json"
+		"build-syntax": "ts-node ./tools/generate-syntax.ts > ./syntaxes/fidl.tmLanguage.json",
+		"presubmit": "prettier --write tools/generate-syntax.ts"
 	},
 	"devDependencies": {
-		"@types/mocha": "^2.2.48",
-		"@types/node": "^7.0.43",
-		"mocha": "^5.0.1",
-		"ts-node": "^5.0.1",
-		"tslint": "^5.8.0",
-		"typescript": "^2.6.1",
-		"vscode": "^1.1.6"
+		"@types/mocha": "^5.2.6",
+		"@types/node": "^11.13.4",
+		"@types/oniguruma": "^7.0.1",
+		"mocha": "^6.1.2",
+		"oniguruma": "^7.0.2",
+		"prettier": "*",
+		"ts-node": "^8.0.3",
+		"tslint": "*",
+		"typescript": "^3.4.3",
+		"vscode": "*"
 	},
 	"__metadata": {
 		"id": "0eda5a5d-beca-458d-9855-7994a1f8d22c",
 		"publisherDisplayName": "The Fuchsia Authors",
 		"publisherId": "6b4341fb-1e2c-4a5e-9c1f-1d34016009f5"
-	}
+	},
+	"dependencies": {}
 }

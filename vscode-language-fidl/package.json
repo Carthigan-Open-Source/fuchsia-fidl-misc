@@ -3,16 +3,13 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"publisher": "fuchsia-authors",
 	"engines": {
 		"vscode": "^1.10.0"
 	},
 	"categories": [
 		"Programming Languages"
-	],
-	"activationEvents": [
-		"onCommand:extension.goToFidlSource"
 	],
 	"main": "./out/extension",
 	"contributes": {
@@ -35,14 +32,8 @@
 				"scopeName": "source.fidl",
 				"path": "./syntaxes/fidl.tmLanguage.json"
 			}
-		],
-		"commands": [
-			{
-				"command": "extension.goToFidlSource",
-				"title": "FIDL: Go To Source"
-			}
 		]
-	},
+        },
 	"homepage": "https://fuchsia.googlesource.com/vscode-language-fidl",
 	"repository": {
 		"type": "git",

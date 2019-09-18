@@ -474,7 +474,7 @@ const tmLanguage: TmLanguage = {
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),
           end: seq(
-            optional(seq(keyword("error"), "[(]", TYPE_CONSTRUCTOR, "[)]")),
+            optional(seq(keyword("error"), TYPE_CONSTRUCTOR)),
             EOL
           ),
           patterns: [include("method-arguments"), separator("->")]

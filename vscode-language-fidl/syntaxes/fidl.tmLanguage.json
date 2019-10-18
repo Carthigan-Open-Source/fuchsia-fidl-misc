@@ -919,6 +919,87 @@
                             "name": "punctuation.terminator"
                         }
                     }
+                },
+                {
+                    "name": "meta.union.member.explicit.fidl",
+                    "match": "(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)\\s*(:)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?))\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(;)",
+                    "captures": {
+                        "1": {
+                            "name": "constant.numeric"
+                        },
+                        "2": {
+                            "name": "punctuation.separator"
+                        },
+                        "3": {
+                            "name": "entity.name.type"
+                        },
+                        "4": {
+                            "name": "storage.type.basic"
+                        },
+                        "5": {
+                            "name": "storage.type.basic"
+                        },
+                        "6": {
+                            "name": "punctuation.bracket.angle"
+                        },
+                        "7": {
+                            "name": "punctuation.bracket.angle"
+                        },
+                        "8": {
+                            "name": "punctuation.nullable"
+                        },
+                        "9": {
+                            "name": "storage.type.basic"
+                        },
+                        "10": {
+                            "name": "storage.type.basic"
+                        },
+                        "11": {
+                            "name": "storage.type.basic"
+                        },
+                        "12": {
+                            "name": "storage.type.basic"
+                        },
+                        "13": {
+                            "name": "punctuation.bracket.angle"
+                        },
+                        "14": {
+                            "name": "punctuation.bracket.angle"
+                        },
+                        "15": {
+                            "name": "punctuation.separator"
+                        },
+                        "16": {
+                            "name": "constant.numeric"
+                        },
+                        "17": {
+                            "name": "punctuation.nullable"
+                        },
+                        "18": {
+                            "name": "variable"
+                        },
+                        "19": {
+                            "name": "punctuation.terminator"
+                        }
+                    }
+                },
+                {
+                    "name": "meta.union.member.reserved.fidl",
+                    "match": "(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)\\s*(:)\\s*\\b(reserved)\\b\\s*(;)",
+                    "captures": {
+                        "1": {
+                            "name": "constant.numeric"
+                        },
+                        "2": {
+                            "name": "punctuation.separator"
+                        },
+                        "3": {
+                            "name": "keyword.control"
+                        },
+                        "4": {
+                            "name": "punctuation.terminator"
+                        }
+                    }
                 }
             ]
         },

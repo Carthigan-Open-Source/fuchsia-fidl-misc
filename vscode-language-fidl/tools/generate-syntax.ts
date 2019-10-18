@@ -542,7 +542,9 @@ const tmLanguage: TmLanguage = {
     },
     "union-member": {
       patterns: [
-        match("meta.union.member", seq(TYPE_CONSTRUCTOR, VARIABLE, EOL))
+        match("meta.union.member", seq(TYPE_CONSTRUCTOR, VARIABLE, EOL)),
+        match("meta.union.member.explicit", seq(NUMERIC_LITERAL, separator(":"), TYPE_CONSTRUCTOR, VARIABLE, EOL)),
+        match("meta.union.member.reserved", seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL))
       ]
     },
     attributes: {

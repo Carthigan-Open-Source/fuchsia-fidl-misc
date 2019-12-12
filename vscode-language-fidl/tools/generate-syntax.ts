@@ -208,7 +208,7 @@ function recursive_group_reference(group_name: string): Pattern {
 }
 
 const NUMERIC_LITERAL = named(
-  "-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b",
+  "-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b",
   "constant.numeric"
 );
 const BOOLEAN_LITERAL = named(
@@ -353,6 +353,8 @@ TYPE_CONSTRUCTOR.assert("string:2?");
 TYPE_CONSTRUCTOR.assert("string:MAX_LEN?");
 
 NUMERIC_LITERAL.assert("-42");
+NUMERIC_LITERAL.assert("0x12345deadbeef");
+NUMERIC_LITERAL.assert("0b101110");
 
 TYPE_CONSTRUCTOR.assert("handle");
 TYPE_CONSTRUCTOR.assert("handle?");
@@ -384,15 +386,14 @@ const tmLanguage: TmLanguage = {
     ),
 
     // Const declaration
-    // TODO: allow string constants
     match(
       "meta.const",
       seq(
         keyword("const"),
-        PRIMITIVE_TYPE,
+        one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE),
         named(IDENTIFIER, "variable.constant"),
         separator("="),
-        one_of(COMPOUND_IDENTIFIER, NUMERIC_LITERAL, BOOLEAN_LITERAL),
+        one_of(CONSTANT, NUMERIC_CONSTANT),
         EOL
       )
     ),
@@ -473,10 +474,7 @@ const tmLanguage: TmLanguage = {
         block({
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),
-          end: seq(
-            optional(seq(keyword("error"), TYPE_CONSTRUCTOR)),
-            EOL
-          ),
+          end: seq(optional(seq(keyword("error"), TYPE_CONSTRUCTOR)), EOL),
           patterns: [include("method-arguments"), separator("->")]
         }),
         block({
@@ -542,9 +540,14 @@ const tmLanguage: TmLanguage = {
     },
     "union-member": {
       patterns: [
-        match("meta.union.member", seq(TYPE_CONSTRUCTOR, VARIABLE, EOL)),
-        match("meta.union.member.explicit", seq(NUMERIC_LITERAL, separator(":"), TYPE_CONSTRUCTOR, VARIABLE, EOL)),
-        match("meta.union.member.reserved", seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL))
+        match(
+          "meta.union.member",
+          seq(NUMERIC_LITERAL, separator(":"), TYPE_CONSTRUCTOR, VARIABLE, EOL)
+        ),
+        match(
+          "meta.union.member.reserved",
+          seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL)
+        )
       ]
     },
     attributes: {

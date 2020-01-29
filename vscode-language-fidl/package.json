@@ -11,7 +11,7 @@
 	"categories": [
 		"Programming Languages"
 	],
-	"main": "./out/extension",
+	"main": "./out/extension.js",
 	"contributes": {
 		"languages": [
 			{
@@ -32,14 +32,33 @@
 				"scopeName": "source.fidl",
 				"path": "./syntaxes/fidl.tmLanguage.json"
 			}
+		],
+		"configuration": [
+			{
+				"title": "FIDL",
+				"properties": {
+					"fidl.format.enable": {
+						"type": "boolean",
+						"default": true,
+						"description": "Enable/disable FIDL formatter."
+					},
+					"fidl.formatTool": {
+						"type": "string",
+						"description": "Specifies the absolute path to the fidl-format tool."
+					}
+				}
+			}
 		]
-        },
+	},
 	"homepage": "https://fuchsia.googlesource.com/vscode-language-fidl",
 	"repository": {
 		"type": "git",
 		"url": "https://fuchsia.googlesource.com/vscode-language-fidl"
 	},
 	"icon": "images/fuchsia_logo_128x128.png",
+	"activationEvents": [
+		"onLanguage:fidl"
+	],
 	"scripts": {
 		"vscode:prepublish": "npm run compile",
 		"compile": "tsc -p ./",
@@ -53,6 +72,7 @@
 		"@types/mocha": "^5.2.6",
 		"@types/node": "^11.13.4",
 		"@types/oniguruma": "^7.0.1",
+		"@types/tmp": "^0.1.0",
 		"mocha": "^6.1.2",
 		"oniguruma": "^7.0.2",
 		"prettier": "*",

@@ -2,47 +2,18 @@
 
 import * as vscode from 'vscode';
 import { spawnSync } from 'child_process';
-import * as fs from 'fs';
+import {
+    guessFidlFormatToolPath,
+    getFidlFormatToolPathFromPreferences,
+    FormatToolError,
+    FormatToolErrorCause
+} from './tool_finder';
 
 const notDefined = "FIDL format tool not specified. Please set the path to fidl-format in Settings.";
 const notExecutable = "FIDL format tool doesn't exist or can't be run. Please verify the path to fidl-format in Settings.";
 const formatterError = "Error formatting FIDL";
 
 const editSettingLabel = "Edit setting";
-
-enum FormatToolErrorCause {
-    ToolNotSpecified, ToolNotExecutable, FormatterError
-}
-
-class FormatToolError extends Error {
-    cause: FormatToolErrorCause;
-    formatterMessage: string | undefined;
-
-    constructor(cause: FormatToolErrorCause) {
-        super();
-        this.cause = cause;
-    }
-}
-
-/**
- * Checks whether the path to fidl-format has been filled out. If the default
- * value of an empty string is found, an error is shown as a notification.
- */
-function getFidlFormatToolPath(): string {
-    const formatTool: string | undefined | null = vscode.workspace.getConfiguration('fidl').get('formatTool');
-    if (!formatTool) {
-        throw new FormatToolError(FormatToolErrorCause.ToolNotSpecified);
-    }
-
-    try {
-        // Throws if tool is not present or not executable.
-        fs.accessSync(formatTool, fs.constants.X_OK);
-    } catch (e) {
-        throw new FormatToolError(FormatToolErrorCause.ToolNotExecutable);
-    }
-
-    return formatTool as string;
-}
 
 async function showError(e: FormatToolError) {
     let message;
@@ -82,9 +53,7 @@ async function showError(e: FormatToolError) {
 
 /**
  * A formatting edit provider that runs fidl-format over the code in the
- * current FIDL file. This happens indirectly by the use of a temporary file to
- * work around fidl-format's limitation of not accepting FIDL code via standard
- * input.
+ * current FIDL file.
  *
  * Objects of this class will check for the presence of the fidl-format path in
  * settings when instantiated and on every formatting request. If the path is
@@ -93,25 +62,49 @@ async function showError(e: FormatToolError) {
  * try to format a FIDL file.
  */
 export default class FidlFormattingEditProvider implements vscode.DocumentFormattingEditProvider {
+    /**
+     * The cached path to the autodetected fidl-format tool. This is set once
+     * for the session if the user hasn't explicitly set a path in preferences.
+     */
+    cachedGuessedFidlFormatToolPath: string | null = null;
     constructor() {
-        try {
-            getFidlFormatToolPath();
-        } catch (e) {
-            showError(e);
+        if (getFidlFormatToolPathFromPreferences()) {
+            // The fidl-format tool path is specified in preferences, so no
+            // caching is needed.
+            return;
         }
+
+        guessFidlFormatToolPath().then(
+            (p) => this.cachedGuessedFidlFormatToolPath = p,
+            (e: FormatToolError) => showError(e));
+
     }
 
-    provideDocumentFormattingEdits(document: vscode.TextDocument): vscode.TextEdit[] {
+    async provideDocumentFormattingEdits(document: vscode.TextDocument): Promise<vscode.TextEdit[]> {
+        const fromPrefs = getFidlFormatToolPathFromPreferences();
         let formatTool: string;
-        try {
-            formatTool = getFidlFormatToolPath();
-        } catch (e) {
-            showError(e);
-            return [];
+
+        if (fromPrefs) {
+            // If the user has set a fidl-format path, that takes precedence.
+            formatTool = fromPrefs;
+            // Remove any cached (i.e. autodetected) tool.
+            this.cachedGuessedFidlFormatToolPath = null;
+        } else if (this.cachedGuessedFidlFormatToolPath) {
+            // If there is a cached fidl-format path, use that for this
+            // session.
+            formatTool = this.cachedGuessedFidlFormatToolPath;
+        } else {
+            // Find the fidl-format tool.
+            try {
+                formatTool = await guessFidlFormatToolPath();
+            } catch (e) {
+                showError(e);
+                return [];
+            }
         }
 
         // FIDL files are assumed to always be UTF-8.
-        const format = spawnSync(formatTool, ["-"], { encoding: 'utf8', input: document.getText() });
+        const format = spawnSync(formatTool, [], { encoding: 'utf8', input: document.getText() });
         if (format.status) {
             // fidl-format exited with an error.
             const e = new FormatToolError(FormatToolErrorCause.FormatterError);

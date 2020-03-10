@@ -3,10 +3,10 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"publisher": "fuchsia-authors",
 	"engines": {
-		"vscode": "^1.10.0"
+		"vscode": "^1.41.0"
 	},
 	"categories": [
 		"Programming Languages"

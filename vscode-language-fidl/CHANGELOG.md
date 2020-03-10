@@ -9,3 +9,8 @@
 # v0.1.0
 
 - FIDL2 syntax highlighting.
+
+# v0.2.0
+
+- FIDL formatting support
+- Syntax highlighting improvements

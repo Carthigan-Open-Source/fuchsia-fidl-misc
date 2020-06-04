@@ -86,11 +86,11 @@ func (fs *FileSystem) DeleteFile(path FileID) {
 // ApplyChanges applies the specified changes to the relevant in-memory file.
 func (fs *FileSystem) ApplyChanges(path FileID, changes []Change) error {
 	for _, change := range changes {
-		start, err := offsetInFile(fs.files[path], change.Range.Start)
+		start, err := OffsetInFile(fs.files[path], change.Range.Start)
 		if err != nil {
 			return err
 		}
-		end, err := offsetInFile(fs.files[path], change.Range.End)
+		end, err := OffsetInFile(fs.files[path], change.Range.End)
 		if err != nil {
 			return err
 		}
@@ -105,7 +105,9 @@ func (fs *FileSystem) ApplyChanges(path FileID, changes []Change) error {
 	return nil
 }
 
-func offsetInFile(contents string, pos Position) (uint, error) {
+// OffsetInFile converts a Position (line, character) to a rune offset in
+// `contents`.
+func OffsetInFile(contents string, pos Position) (uint, error) {
 	var (
 		line, col int
 		offset    uint

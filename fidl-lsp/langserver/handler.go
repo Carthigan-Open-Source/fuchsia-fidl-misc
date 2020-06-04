@@ -11,6 +11,7 @@ import (
 	"log"
 	"os"
 
+	fidlcommon "fidl-lsp/third_party/common"
 	"github.com/sourcegraph/go-lsp"
 	"github.com/sourcegraph/jsonrpc2"
 
@@ -35,7 +36,7 @@ type LspServer struct {
 // LangHandler also has an *analysis.Analyzer,
 // which is used to compile and extract insights from files being edited.
 type LangHandler struct {
-	cfg      lsp.ServerCapabilities
+	cfg      Config
 	init     *lsp.InitializeParams
 	shutdown bool
 
@@ -49,22 +50,35 @@ type LangHandler struct {
 // Assert that LangHandler implements the jsonrpc2.Handler interface
 var _ jsonrpc2.Handler = (*LangHandler)(nil)
 
+type Config struct {
+	serverCapabilities serverCapabilities
+	baseRefURI         string
+}
+
+func (c *Config) FormatRefURI(libraryName fidlcommon.LibraryName) string {
+	return c.baseRefURI + libraryName.FullyQualifiedName()
+}
+
 // NewDefaultConfig returns a default configuration for the language server.
-func NewDefaultConfig() lsp.ServerCapabilities {
-	return lsp.ServerCapabilities{
-		DocumentFormattingProvider: true,
-		TextDocumentSync: &lsp.TextDocumentSyncOptionsOrKind{
-			Options: &lsp.TextDocumentSyncOptions{
-				OpenClose: true,
-				Change:    lsp.TDSKIncremental,
+func NewDefaultConfig() Config {
+	return Config{
+		serverCapabilities: serverCapabilities{
+			DocumentFormattingProvider: true,
+			DocumentLinkProvider:       &documentLinkOptions{},
+			TextDocumentSync: &lsp.TextDocumentSyncOptionsOrKind{
+				Options: &lsp.TextDocumentSyncOptions{
+					OpenClose: true,
+					Change:    lsp.TDSKIncremental,
+				},
 			},
 		},
+		baseRefURI: "https://fuchsia.dev/reference/fidl/",
 	}
 }
 
 // NewLangHandler returns a LangHandler with the given configuration, logger,
 // and set of CompiledLibraries.
-func NewLangHandler(cfg lsp.ServerCapabilities, trace *log.Logger, analyzer *analysis.Analyzer) *LangHandler {
+func NewLangHandler(cfg Config, trace *log.Logger, analyzer *analysis.Analyzer) *LangHandler {
 	return &LangHandler{
 		log:      trace,
 		cfg:      cfg,
@@ -143,7 +157,7 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 			return nil, err
 		}
 		h.init = &params
-		return lsp.InitializeResult{Capabilities: h.cfg}, nil
+		return initializeResult{Capabilities: h.cfg.serverCapabilities}, nil
 
 	case "initialized":
 		// A notification that the client is ready to receive requests. Ignore
@@ -208,6 +222,17 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		}
 		h.publishDiagnostics(ctx, conn, params.TextDocument.URI)
 		return nil, nil
+
+	case "textDocument/documentLink":
+		if req.Params == nil {
+			return nil, &jsonrpc2.Error{Code: jsonrpc2.CodeInvalidParams}
+		}
+		var params documentLinkParams
+		if err := json.Unmarshal(*req.Params, &params); err != nil {
+			return nil, err
+		}
+
+		return h.handleDocumentLinks(params)
 
 	case "textDocument/formatting":
 		if req.Params == nil {

@@ -41,7 +41,7 @@ HLCPP_CONFORMANCE_TEST_TARGET = 'conformance_test'
 HLCPP_HOST_CONFORMANCE_TEST_TARGET = 'fidl_cpp_host_conformance_test'
 LLCPP_CONFORMANCE_TEST_TARGET = 'fidl_llcpp_conformance_test'
 GO_CONFORMANCE_TEST_TARGET = 'fidl_go_conformance'
-RUST_CONFORMANCE_TEST_TARGET = 'fidl_conformance_tests'
+RUST_CONFORMANCE_TEST_TARGET = 'fidl_rust_conformance_tests'
 
 HLCPP_RUNTIME = 'sdk/lib/fidl'
 LLCPP_RUNTIME = 'src/lib/fidl/llcpp'

@@ -7,6 +7,8 @@ package state_test
 import (
 	"testing"
 
+	fidlcommon "fidl-lsp/third_party/common"
+
 	"fidl-lsp/state"
 )
 
@@ -16,7 +18,7 @@ func TestLibraryOfFile(t *testing.T) {
 		t.Errorf("error getting library of file: %s", err)
 	}
 	expLibrary := "example"
-	if library != expLibrary {
+	if library.FullyQualifiedName() != expLibrary {
 		t.Errorf("expected library `%s`, got `%s`", expLibrary, library)
 	}
 
@@ -29,7 +31,7 @@ struct S {};
 		t.Errorf("error getting library of file: %s", err)
 	}
 	expLibrary = "fuchsia.foo.bar"
-	if library != expLibrary {
+	if library.FullyQualifiedName() != expLibrary {
 		t.Errorf("expected library `%s`, got `%s`", expLibrary, library)
 	}
 
@@ -53,7 +55,7 @@ library example;
 		t.Errorf("error getting library of file")
 	}
 	expLibrary := state.LibraryMatch{
-		Lib: "example",
+		Lib: fidlcommon.MustReadLibraryName("example"),
 		Range: state.Range{
 			Start: state.Position{Line: 1, Character: 8},
 			End:   state.Position{Line: 1, Character: 15},
@@ -73,7 +75,7 @@ struct S {};
 		t.Errorf("error getting library of file")
 	}
 	expLibrary = state.LibraryMatch{
-		Lib: "fuchsia.foo.bar",
+		Lib: fidlcommon.MustReadLibraryName("fuchsia.foo.bar"),
 		Range: state.Range{
 			Start: state.Position{Line: 2, Character: 8},
 			End:   state.Position{Line: 2, Character: 23},
@@ -105,14 +107,14 @@ using TypeAlias = uint8;
 
 	expImports := []state.LibraryMatch{
 		{
-			Lib: "fuchsia.foo.bar",
+			Lib: fidlcommon.MustReadLibraryName("fuchsia.foo.bar"),
 			Range: state.Range{
 				Start: state.Position{Line: 2, Character: 6},
 				End:   state.Position{Line: 2, Character: 21},
 			},
 		},
 		{
-			Lib: "fuchsia.baz.qux",
+			Lib: fidlcommon.MustReadLibraryName("fuchsia.baz.qux"),
 			Range: state.Range{
 				Start: state.Position{Line: 3, Character: 6},
 				End:   state.Position{Line: 3, Character: 21},

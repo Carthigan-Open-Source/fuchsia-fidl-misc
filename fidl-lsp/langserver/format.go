@@ -19,7 +19,7 @@ import (
 // successful this will always return a single TextEdit spanning (and replacing)
 // the entire document with its formatted version.
 func (h *LangHandler) handleFormat(params lsp.DocumentFormattingParams) ([]lsp.TextEdit, error) {
-	formatted, err := h.analyzer.FormatFile(h.fs, state.EditorFile(params.TextDocument.URI))
+	formatted, err := h.analyzer.FormatFile(h.fs, state.FileID(params.TextDocument.URI))
 	if err != nil {
 		return nil, err
 	}

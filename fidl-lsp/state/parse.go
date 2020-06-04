@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	fidlcommon "fidl-lsp/third_party/common"
 )
 
 var (
@@ -45,7 +47,7 @@ var (
 // and represents the location and value of a `library` or `using` declaration
 // in a FIDL file.
 type LibraryMatch struct {
-	Lib   string
+	Lib   fidlcommon.LibraryName
 	Range Range
 }
 
@@ -54,10 +56,10 @@ type LibraryMatch struct {
 
 // LibraryOfFile extracts the name of the FIDL library of the provided FIDL
 // file, by extracting its `library` declaration.
-func LibraryOfFile(file string) (string, error) {
+func LibraryOfFile(file string) (fidlcommon.LibraryName, error) {
 	fidlLib, ok := ParseLibraryMatch(file)
 	if !ok {
-		return "", fmt.Errorf("Could not find library of file '%s'", file)
+		return fidlcommon.LibraryName{}, fmt.Errorf("Could not find library declaration in file")
 	}
 	return fidlLib.Lib, nil
 }
@@ -88,7 +90,7 @@ func ParsePlatformImportsMatch(fidl string) []LibraryMatch {
 
 func toLibraryMatch(fidl string, start, end int) LibraryMatch {
 	return LibraryMatch{
-		Lib: fidl[start:end],
+		Lib: fidlcommon.MustReadLibraryName(fidl[start:end]),
 		Range: Range{
 			Start: Position{
 				Line:      strings.Count(fidl[:start], "\n"),

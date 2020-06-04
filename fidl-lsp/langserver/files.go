@@ -11,11 +11,11 @@ import (
 )
 
 func (h *LangHandler) handleOpenFile(params lsp.DidOpenTextDocumentParams) {
-	h.fs.OpenFile(state.EditorFile(params.TextDocument.URI), params.TextDocument.Text)
+	h.fs.NewFile(state.FileID(params.TextDocument.URI), params.TextDocument.Text)
 }
 
 func (h *LangHandler) handleCloseFile(params lsp.DidCloseTextDocumentParams) {
-	h.fs.CloseFile(state.EditorFile(params.TextDocument.URI))
+	h.fs.DeleteFile(state.FileID(params.TextDocument.URI))
 }
 
 func (h *LangHandler) handleDidChange(params lsp.DidChangeTextDocumentParams) {
@@ -23,7 +23,7 @@ func (h *LangHandler) handleDidChange(params lsp.DidChangeTextDocumentParams) {
 	changes := make([]state.Change, len(params.ContentChanges))
 	for i, lspChange := range params.ContentChanges {
 		changes[i] = state.Change{
-			Range: &state.Range{
+			Range: state.Range{
 				Start: state.Position{
 					Line:      lspChange.Range.Start.Line,
 					Character: lspChange.Range.Start.Character,
@@ -33,12 +33,11 @@ func (h *LangHandler) handleDidChange(params lsp.DidChangeTextDocumentParams) {
 					Character: lspChange.Range.End.Character,
 				},
 			},
-			RangeLength: lspChange.RangeLength,
-			Text:        lspChange.Text,
+			NewContent: lspChange.Text,
 		}
 	}
 
-	if err := h.fs.ApplyChanges(state.EditorFile(params.TextDocument.URI), changes); err != nil {
+	if err := h.fs.ApplyChanges(state.FileID(params.TextDocument.URI), changes); err != nil {
 		h.log.Printf("error on ApplyChanges: %s", err)
 	}
 }

@@ -13,7 +13,7 @@ import (
 func TestFsApplyChangesInsertions(t *testing.T) {
 	fs := state.NewFileSystem()
 
-	fs.OpenFile("test.fidl", `
+	fs.NewFile("test.fidl", `
 library example;
 
 struct Foo {
@@ -24,36 +24,32 @@ struct Foo {
 	err := fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 1, Character: 10},
 					End:   state.Position{Line: 1, Character: 10},
 				},
-				RangeLength: 0,
-				Text:        "tended.library.ex",
+				NewContent: "tended.library.ex",
 			},
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 2, Character: 0},
 					End:   state.Position{Line: 2, Character: 0},
 				},
-				RangeLength: 0,
-				Text:        "\nconst uint8 INSERTED_CONST = 0;\n",
+				NewContent: "\nconst uint8 INSERTED_CONST = 0;\n",
 			},
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 5, Character: 0},
 					End:   state.Position{Line: 5, Character: 0},
 				},
-				RangeLength: 0,
-				Text:        "/// Inserted doc comment\n",
+				NewContent: "/// Inserted doc comment\n",
 			},
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 7, Character: 14},
 					End:   state.Position{Line: 7, Character: 14},
 				},
-				RangeLength: 0,
-				Text:        "\n    string inserted_struct_member;",
+				NewContent: "\n    string inserted_struct_member;",
 			},
 		},
 	)
@@ -88,7 +84,7 @@ struct Foo {
 func TestFsApplyChangesDeletions(t *testing.T) {
 	fs := state.NewFileSystem()
 
-	fs.OpenFile("test.fidl", `
+	fs.NewFile("test.fidl", `
 library example;
 
 struct ToBeDeleted {
@@ -99,12 +95,11 @@ struct ToBeDeleted {
 	err := fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 3, Character: 0},
-					End:   state.Position{Line: 5, Character: 3},
+					End:   state.Position{Line: 6, Character: 0},
 				},
-				RangeLength: 39,
-				Text:        "",
+				NewContent: "",
 			},
 		},
 	)
@@ -132,7 +127,7 @@ library example;
 func TestFsApplyChangesToBeginningOfFile(t *testing.T) {
 	fs := state.NewFileSystem()
 
-	fs.OpenFile(
+	fs.NewFile(
 		"test.fidl",
 		`library example;`,
 	)
@@ -140,12 +135,11 @@ func TestFsApplyChangesToBeginningOfFile(t *testing.T) {
 	err := fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 0, Character: 0},
 					End:   state.Position{Line: 0, Character: 0},
 				},
-				RangeLength: 0,
-				Text:        "// Prepended comment\n",
+				NewContent: "// Prepended comment\n",
 			},
 		},
 	)
@@ -170,12 +164,11 @@ library example;`
 	err = fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 0, Character: 0},
-					End:   state.Position{Line: 0, Character: 21},
+					End:   state.Position{Line: 1, Character: 0},
 				},
-				RangeLength: 21,
-				Text:        "",
+				NewContent: "",
 			},
 		},
 	)
@@ -200,19 +193,18 @@ library example;`
 func TestFsApplyChangesToEndOfFile(t *testing.T) {
 	fs := state.NewFileSystem()
 
-	fs.OpenFile("test.fidl", `
+	fs.NewFile("test.fidl", `
 library example;
 `)
 
 	err := fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 1, Character: 16},
 					End:   state.Position{Line: 1, Character: 16},
 				},
-				RangeLength: 0,
-				Text:        "\n// Appended comment",
+				NewContent: "\n// Appended comment",
 			},
 		},
 	)
@@ -239,12 +231,11 @@ library example;
 	fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 1, Character: 16},
 					End:   state.Position{Line: 2, Character: 19},
 				},
-				RangeLength: 20,
-				Text:        "",
+				NewContent: "",
 			},
 		},
 	)
@@ -268,17 +259,16 @@ library example;
 func TestFsApplyChangesOutsideFileRange(t *testing.T) {
 	fs := state.NewFileSystem()
 
-	fs.OpenFile("test.fidl", `library example;`)
+	fs.NewFile("test.fidl", `library example;`)
 
 	err := fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: -1, Character: -1},
 					End:   state.Position{Line: 0, Character: 0},
 				},
-				RangeLength: 0,
-				Text:        "inserted text",
+				NewContent: "inserted text",
 			},
 		},
 	)
@@ -289,12 +279,11 @@ func TestFsApplyChangesOutsideFileRange(t *testing.T) {
 	err = fs.ApplyChanges("test.fidl",
 		[]state.Change{
 			{
-				Range: &state.Range{
+				Range: state.Range{
 					Start: state.Position{Line: 1, Character: 0},
 					End:   state.Position{Line: 1, Character: 0},
 				},
-				RangeLength: 0,
-				Text:        "inserted text",
+				NewContent: "inserted text",
 			},
 		},
 	)

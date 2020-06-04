@@ -10,33 +10,30 @@ import (
 	"io/ioutil"
 	"os"
 
+	fidlcommon "fidl-lsp/third_party/common"
+
 	"fidl-lsp/state"
 )
 
-var (
-	fuchsiaDir      = os.Getenv("FUCHSIA_DIR")
-	outDir          = fuchsiaDir + "/out/default/"
-	fidlProjectPath = outDir + "fidl_project.json"
-	toolsPath       = fuchsiaDir + "/out/default.zircon/tools/"
-	fidlcPath       = toolsPath + "fidlc"
-	fidlLintPath    = toolsPath + "fidl-lint"
-	fidlFormatPath  = toolsPath + "fidl-format"
-)
-
-// A LibraryName is a FIDL library represented by its name (as spelled in its
-// `library` declaration, not necessarily matching directory or file names).
-type LibraryName string
+// Config keeps track of where the Analyzer can find FIDL tools.
+// This config will be exposed where possible as settings in FIDL LSP client IDE
+// extensions.
+type Config struct {
+	FidlcPath      string
+	FidlLintPath   string
+	FidlFormatPath string
+}
 
 // A Library is a set of information about a FIDL library, including build
 // information (files and dependencies), the location of its JSON IR if it
 // exists (`json`), its deserialized JSON IR (`ir`), and any diagnostics on it.
 // `deps` and `files` are treated as sets.
 type Library struct {
-	deps  map[LibraryName]bool
+	deps  map[fidlcommon.LibraryName]bool
 	files map[string]bool
 	json  string
 	ir    *FidlLibrary // nil if not yet imported
-	diags map[state.EditorFile][]Diagnostic
+	diags map[state.FileID][]Diagnostic
 }
 
 // Analyzer compiles FIDL libraries and extracts analyses from them, including
@@ -47,40 +44,44 @@ type Library struct {
 // * inputFileJSON is a map from FIDL library name to an absolute filepath to
 //   its JSON IR.
 type Analyzer struct {
+	// Where to find the fuchsia directory and FIDL tools.
+	cfg Config
+
 	// A map from library name (string), like "zx", to a set of data about that
 	// library: the FIDL files it includes, its JSON IR, its dependencies, its
 	// JSON IR, and diagnostics returned on it from fidlc and fidl-lint.
-	libs map[LibraryName]*Library
+	libs map[fidlcommon.LibraryName]*Library
 
 	// A map from open files to their corresponding tmp file used by the
 	// Analyzer as an input file for fidlc, fidl-lint, fidl-format, etc.
 	// Key is an lsp.DocumentURI, value is an absolute filepath.
-	inputFilesFIDL map[state.EditorFile]string
+	inputFilesFIDL map[state.FileID]string
 
 	// A map from library name to the corresponding tmp file used for their JSON
 	// IR.
-	inputFilesJSON map[LibraryName]string
+	inputFilesJSON map[fidlcommon.LibraryName]string
 }
 
 // NewAnalyzer returns an Analyzer initialized with the set of CompiledLibraries
 // passed in.
-func NewAnalyzer(compiledLibraries CompiledLibraries) *Analyzer {
+func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
 	a := &Analyzer{
-		libs:           make(map[LibraryName]*Library),
-		inputFilesFIDL: make(map[state.EditorFile]string),
-		inputFilesJSON: make(map[LibraryName]string),
+		cfg:            cfg,
+		libs:           make(map[fidlcommon.LibraryName]*Library),
+		inputFilesFIDL: make(map[state.FileID]string),
+		inputFilesJSON: make(map[fidlcommon.LibraryName]string),
 	}
 	for libName, lib := range compiledLibraries {
-		a.libs[libName] = &Library{
-			deps:  make(map[LibraryName]bool, len(lib.Deps)),
+		a.libs[fidlcommon.MustReadLibraryName(libName)] = &Library{
+			deps:  make(map[fidlcommon.LibraryName]bool, len(lib.Deps)),
 			files: make(map[string]bool, len(lib.Files)),
 			json:  lib.JSON,
 		}
 		for _, dep := range lib.Deps {
-			a.libs[libName].deps[dep] = true
+			a.libs[fidlcommon.MustReadLibraryName(libName)].deps[fidlcommon.MustReadLibraryName(dep)] = true
 		}
 		for _, file := range lib.Files {
-			a.libs[libName].files[file] = true
+			a.libs[fidlcommon.MustReadLibraryName(libName)].files[file] = true
 		}
 	}
 	return a
@@ -90,7 +91,7 @@ func NewAnalyzer(compiledLibraries CompiledLibraries) *Analyzer {
 // FileSystem. This currently includes compiling the library the file belongs to
 // and obtaining diagnostics on it.
 // Analyze only uses read access to the FileSystem.
-func (a *Analyzer) Analyze(fs *state.FileSystem, path state.EditorFile) error {
+func (a *Analyzer) Analyze(fs *state.FileSystem, path state.FileID) error {
 	inputFilePath, err := a.writeFileToTmp(fs, path)
 	if err != nil {
 		return fmt.Errorf("failed to write file `%s` to tmp: %s", path, err)
@@ -103,18 +104,18 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.EditorFile) error {
 		return fmt.Errorf("could not find file `%s`", path)
 	}
 	if libName, err := state.LibraryOfFile(file); err == nil {
-		if _, ok := a.libs[LibraryName(libName)]; !ok {
-			a.libs[LibraryName(libName)] = &Library{
-				deps:  make(map[LibraryName]bool),
+		if _, ok := a.libs[libName]; !ok {
+			a.libs[libName] = &Library{
+				deps:  make(map[fidlcommon.LibraryName]bool),
 				files: make(map[string]bool),
-				diags: make(map[state.EditorFile][]Diagnostic),
+				diags: make(map[state.FileID][]Diagnostic),
 			}
 		}
 
-		lib := a.libs[LibraryName(libName)]
+		lib := a.libs[libName]
 		// If the file currently being edited was already part of lib.files,
 		// delete that and replace it with the temporary/edited version.
-		if absPath, err := state.EditorFileToPath(path); err == nil {
+		if absPath, err := state.FileIDToPath(path); err == nil {
 			if _, ok := lib.files[absPath]; ok {
 				delete(lib.files, absPath)
 			}
@@ -125,7 +126,7 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.EditorFile) error {
 		lib.files[inputFilePath] = true
 		imports := state.ParsePlatformImportsMatch(file)
 		for _, dep := range imports {
-			lib.deps[LibraryName(dep.Lib)] = true
+			lib.deps[fidlcommon.LibraryName(dep.Lib)] = true
 		}
 	}
 
@@ -159,7 +160,7 @@ func (a *Analyzer) Cleanup() {
 // writeFileToTmp writes the in-memory file indexed by `path` to a temporary
 // file on disk, in order to enable invoking some command on it in a separate
 // process, e.g. fidlc, fidl-format, etc.
-func (a *Analyzer) writeFileToTmp(fs *state.FileSystem, path state.EditorFile) (string, error) {
+func (a *Analyzer) writeFileToTmp(fs *state.FileSystem, path state.FileID) (string, error) {
 	if _, ok := a.inputFilesFIDL[path]; !ok {
 		a.inputFilesFIDL[path] = fmt.Sprintf("/tmp/%d.fidl", hash(string(path)))
 	}
@@ -176,7 +177,7 @@ func (a *Analyzer) writeFileToTmp(fs *state.FileSystem, path state.EditorFile) (
 	return a.inputFilesFIDL[path], nil
 }
 
-func (a *Analyzer) inputFileToEditorFile(inputFilePath string) (state.EditorFile, error) {
+func (a *Analyzer) inputFileToFileID(inputFilePath string) (state.FileID, error) {
 	for editorFile, inputFile := range a.inputFilesFIDL {
 		if inputFile == inputFilePath {
 			return editorFile, nil
@@ -189,11 +190,11 @@ func (a *Analyzer) inputFileToEditorFile(inputFilePath string) (state.EditorFile
 // IR for the library `lib`, or, if there is not a saved JSON file, generates
 // a path. It is used for fidlc invocations and for importing libraries' JSON
 // IR.
-func (a *Analyzer) pathToJSON(lib LibraryName) string {
+func (a *Analyzer) pathToJSON(lib fidlcommon.LibraryName) string {
 	if path, ok := a.inputFilesJSON[lib]; ok {
 		return path
 	}
-	a.inputFilesJSON[lib] = fmt.Sprintf("/tmp/%d.json", hash(string(lib)))
+	a.inputFilesJSON[lib] = fmt.Sprintf("/tmp/%d.json", hash(lib.FullyQualifiedName()))
 	return a.inputFilesJSON[lib]
 }
 

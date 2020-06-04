@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io/ioutil"
 
+	fidlcommon "fidl-lsp/third_party/common"
+
 	"fidl-lsp/state"
 )
 
@@ -17,19 +19,19 @@ import (
 // This is a file that declares all the FIDL libraries the language server
 // should be aware of, and includes information on how to build them and find
 // their compiled JSON IR.
-type CompiledLibraries map[LibraryName]CompiledLibrary
+type CompiledLibraries map[string]CompiledLibrary
 
 // CompiledLibrary represents the build information for a single FIDL library,
 // including its constituent files, its dependencies, and the absolute filepath
 // to its compiled JSON IR.
 type CompiledLibrary struct {
 	Files []string
-	Deps  []LibraryName
+	Deps  []string
 	JSON  string
 }
 
 // GetFidlProject builds a CompiledLibraries out of a fidl_project.json file.
-func GetFidlProject() (CompiledLibraries, error) {
+func GetFidlProject(fidlProjectPath string) (CompiledLibraries, error) {
 	data, err := ioutil.ReadFile(fidlProjectPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read file: %s", err)
@@ -43,13 +45,13 @@ func GetFidlProject() (CompiledLibraries, error) {
 }
 
 // A libraryMap stores information derived about a group of libraries.
-type libraryMap map[LibraryName]libraryInfo
+type libraryMap map[fidlcommon.LibraryName]libraryInfo
 
 type libraryInfo struct {
 	// FIDL files that make up the library (relative to dir, or absolute).
 	files []string
 	// Direct dependencies (imported by "using" declarations in files).
-	deps []LibraryName
+	deps []fidlcommon.LibraryName
 }
 
 // empty returns true if i represents an empty library (has no files).
@@ -59,12 +61,12 @@ func (i *libraryInfo) empty() bool {
 
 // FindDeps analyzes the file at `path`, locates its dependencies, and returns
 // the --files args for a fidlc invocation that will compile `file`'s library.
-func (a *Analyzer) FindDeps(fs *state.FileSystem, path state.EditorFile) ([]string, error) {
+func (a *Analyzer) FindDeps(fs *state.FileSystem, path state.FileID) ([]string, error) {
 	result := make(libraryMap)
 
 	// Start with a stack containing the root library (if it's a platform source
 	// library, meaning we can expect to find it in the tree) and its imports.
-	var stack []LibraryName
+	var stack []fidlcommon.LibraryName
 	file, err := fs.File(path)
 	if err != nil {
 		return nil, fmt.Errorf("could not find file `%s`", path)
@@ -73,16 +75,16 @@ func (a *Analyzer) FindDeps(fs *state.FileSystem, path state.EditorFile) ([]stri
 	if !rootLibraryOk {
 		return nil, fmt.Errorf("no library found for file %s", file)
 	}
-	stack = append(stack, LibraryName(rootLibraryMatch.Lib))
+	stack = append(stack, fidlcommon.LibraryName(rootLibraryMatch.Lib))
 	rootImports := state.ParsePlatformImportsMatch(file)
 	for _, m := range rootImports {
-		stack = append(stack, LibraryName(m.Lib))
+		stack = append(stack, fidlcommon.LibraryName(m.Lib))
 	}
 
 	// Explore all dependencies via depth-first search.
 	for len(stack) != 0 {
 		// Pop a library and check if it needs processing.
-		var libName LibraryName
+		var libName fidlcommon.LibraryName
 		libName, stack = stack[len(stack)-1], stack[:len(stack)-1]
 		if _, ok := result[libName]; ok {
 			continue
@@ -151,9 +153,9 @@ func (m libraryMap) fidlcFileArgs() ([]string, error) {
 // directed graph in adjacency list form. In the resulting list, libraries only
 // depend on other libraries later in the list, not on earlier ones. Returns
 // an error if there is a cycle.
-func (m libraryMap) topologicalSort() ([]LibraryName, error) {
-	var sorted []LibraryName
-	incoming := map[LibraryName]int{}
+func (m libraryMap) topologicalSort() ([]fidlcommon.LibraryName, error) {
+	var sorted []fidlcommon.LibraryName
+	incoming := map[fidlcommon.LibraryName]int{}
 	for u := range m {
 		incoming[u] = 0
 	}
@@ -162,14 +164,14 @@ func (m libraryMap) topologicalSort() ([]LibraryName, error) {
 			incoming[v]++
 		}
 	}
-	var src []LibraryName
+	var src []fidlcommon.LibraryName
 	for u, deg := range incoming {
 		if deg == 0 {
 			src = append(src, u)
 		}
 	}
 	for len(src) != 0 {
-		var u LibraryName
+		var u fidlcommon.LibraryName
 		u, src = src[len(src)-1], src[:len(src)-1]
 		sorted = append(sorted, u)
 		for _, v := range m[u].deps {

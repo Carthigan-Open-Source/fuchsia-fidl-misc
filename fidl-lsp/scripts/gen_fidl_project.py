@@ -12,7 +12,7 @@ artifacts (JSON IR and bindings). This is for use in the FIDL Language Server,
 which uses fidl_project to do dependency resolution.
 
 This script makes the assumption that all FIDL library names are unique, which
-is currently not the case. However, the exceptions are mainly test libaries, so
+is currently not the case. However, the exceptions are mainly test libraries, so
 for now this is left unaddressed.
 """
 import glob
@@ -43,6 +43,7 @@ ALL_FIDL_GENERATED_PATH = 'out/default/all_fidl_generated.json'
 #     }
 # }
 
+
 def find_files(artifact):
     library_name = artifact['library']
     pattern = f'^fidling\/gen\/([\w\.\/-]+)\/[\w\-. ]+\.fidl\.json$'
@@ -65,6 +66,7 @@ def find_files(artifact):
             files.append(str(file))
     return files
 
+
 def find_deps(artifact):
     library_json = artifact['files'][0]
     library_json_path = Path(f'{FUCHSIA_DIR}/out/default/{library_json}')
@@ -73,6 +75,7 @@ def find_deps(artifact):
         deps = library['library_dependencies']
         deps = [dep['name'] for dep in deps]
         return deps
+
 
 def gen_fidl_project(fidl_project_path):
     result = {}

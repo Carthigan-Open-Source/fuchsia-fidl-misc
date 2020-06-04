@@ -11,6 +11,8 @@ import (
 	"io/ioutil"
 	"os/exec"
 
+	fidlcommon "fidl-lsp/third_party/common"
+
 	"fidl-lsp/state"
 )
 
@@ -25,27 +27,27 @@ func (a *Analyzer) importLibrary(jsonPath string) error {
 		return err
 	}
 	// TODO: import more things? files + deps?
-	if _, ok := a.libs[LibraryName(lib.Name)]; !ok {
-		a.libs[LibraryName(lib.Name)] = &Library{
+	if _, ok := a.libs[fidlcommon.MustReadLibraryName(lib.Name)]; !ok {
+		a.libs[fidlcommon.MustReadLibraryName(lib.Name)] = &Library{
 			json: jsonPath,
 		}
 	}
-	a.libs[LibraryName(lib.Name)].ir = &lib
+	a.libs[fidlcommon.MustReadLibraryName(lib.Name)].ir = &lib
 
 	// TODO: construct symbol map from JSON IR for the file's library
 	return nil
 }
 
 type compileResult struct {
-	lib   LibraryName
-	diags map[state.EditorFile][]Diagnostic
+	lib   fidlcommon.LibraryName
+	diags map[state.FileID][]Diagnostic
 }
 
 // Compile the FIDL library that includes the file at `path`.
 // Returns either a compileResult containing the name of the library along with
 // any diagnostics returned by fidlc and fidl-lint, or an error if compilation
 // fails.
-func (a *Analyzer) compile(fs *state.FileSystem, path state.EditorFile) (compileResult, error) {
+func (a *Analyzer) compile(fs *state.FileSystem, path state.FileID) (compileResult, error) {
 	var jsonPath string
 	file, err := fs.File(path)
 	if err != nil {
@@ -54,9 +56,9 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.EditorFile) (compile
 
 	libraryName, err := state.LibraryOfFile(file)
 	if err != nil {
-		return compileResult{}, fmt.Errorf("could not find library name of file `%s`", path)
+		return compileResult{}, fmt.Errorf("could not find library name of file `%s`: %s", path, err)
 	}
-	jsonPath = a.pathToJSON(LibraryName(libraryName))
+	jsonPath = a.pathToJSON(libraryName)
 
 	args := append([]string{"--format=json"}, "--json", jsonPath)
 	files, err := a.FindDeps(fs, path)
@@ -65,7 +67,7 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.EditorFile) (compile
 	}
 	args = append(args, files...)
 
-	cmd := exec.Command(fidlcPath, args...)
+	cmd := exec.Command(a.cfg.FidlcPath, args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err == nil {
@@ -75,9 +77,9 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.EditorFile) (compile
 		}
 	}
 
-	diags := make(map[state.EditorFile][]Diagnostic)
-	for fileName := range a.libs[LibraryName(libraryName)].files {
-		editorFile, err := a.inputFileToEditorFile(fileName)
+	diags := make(map[state.FileID][]Diagnostic)
+	for fileName := range a.libs[libraryName].files {
+		editorFile, err := a.inputFileToFileID(fileName)
 		if err == nil {
 			diags[editorFile] = []Diagnostic{}
 		}
@@ -100,7 +102,7 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.EditorFile) (compile
 	}
 
 	return compileResult{
-		lib:   LibraryName(libraryName),
+		lib:   libraryName,
 		diags: diags,
 	}, nil
 }

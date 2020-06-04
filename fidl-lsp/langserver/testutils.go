@@ -12,6 +12,14 @@ import (
 	"fidl-lsp/state"
 )
 
+var (
+	fuchsiaDir     = os.Getenv("FUCHSIA_DIR")
+	toolsPath      = fuchsiaDir + "/out/default.zircon/tools/"
+	fidlcPath      = toolsPath + "fidlc"
+	fidlLintPath   = toolsPath + "fidl-lint"
+	fidlFormatPath = toolsPath + "fidl-format"
+)
+
 type TestFile struct {
 	Name string
 	Text string
@@ -21,12 +29,19 @@ func NewHandlerWithFiles(files ...TestFile) *LangHandler {
 	handler := NewLangHandler(
 		NewDefaultConfig(),
 		log.New(os.Stderr, "[LSP Test] ", log.Lshortfile),
-		analysis.CompiledLibraries{},
+		analysis.NewAnalyzer(
+			analysis.Config{
+				FidlcPath:      fidlcPath,
+				FidlLintPath:   fidlLintPath,
+				FidlFormatPath: fidlFormatPath,
+			},
+			analysis.CompiledLibraries{},
+		),
 	)
 
 	for _, file := range files {
-		handler.fs.OpenFile(state.EditorFile(file.Name), file.Text)
-		handler.analyzer.Analyze(handler.fs, state.EditorFile(file.Name))
+		handler.fs.NewFile(state.FileID(file.Name), file.Text)
+		handler.analyzer.Analyze(handler.fs, state.FileID(file.Name))
 	}
 
 	return handler

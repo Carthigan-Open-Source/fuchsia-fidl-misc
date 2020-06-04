@@ -13,14 +13,14 @@ import (
 
 // FormatFile runs fidl-format on the file at `path` in the FileSystem, and
 // returns the formatted document, or an error.
-func (a *Analyzer) FormatFile(fs *state.FileSystem, path state.EditorFile) (string, error) {
+func (a *Analyzer) FormatFile(fs *state.FileSystem, path state.FileID) (string, error) {
 	// TODO: write tmp file on all changes in langserver?
 	analysisInputFile, err := a.writeFileToTmp(fs, path)
 	if err != nil {
 		return "", fmt.Errorf("error writing to tmp file: %s", err)
 	}
 
-	out, err := exec.Command(fidlFormatPath, analysisInputFile).Output()
+	out, err := exec.Command(a.cfg.FidlFormatPath, analysisInputFile).Output()
 	if err != nil {
 		return "", fmt.Errorf("error running fidl-format: %s", err)
 	}

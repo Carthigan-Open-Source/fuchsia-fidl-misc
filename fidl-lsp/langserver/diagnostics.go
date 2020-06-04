@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 
+	fidlcommon "fidl-lsp/third_party/common"
 	"github.com/sourcegraph/go-lsp"
 	"github.com/sourcegraph/jsonrpc2"
 
@@ -32,7 +33,7 @@ func (h *LangHandler) publishDiagnostics(ctx context.Context, conn *jsonrpc2.Con
 }
 
 func (h *LangHandler) getDiagnosticsForLibraryWithFile(uri lsp.DocumentURI) (map[lsp.DocumentURI][]lsp.Diagnostic, error) {
-	file, err := h.fs.File(state.EditorFile(uri))
+	file, err := h.fs.File(state.FileID(uri))
 	if err != nil {
 		return nil, fmt.Errorf("could not find file `%s`: %s", uri, err)
 	}
@@ -41,7 +42,7 @@ func (h *LangHandler) getDiagnosticsForLibraryWithFile(uri lsp.DocumentURI) (map
 		return nil, fmt.Errorf("could not find library name of file `%s`: %s", uri, err)
 	}
 
-	diags, err := h.analyzer.DiagnosticsOnLibrary(analysis.LibraryName(libraryName))
+	diags, err := h.analyzer.DiagnosticsOnLibrary(fidlcommon.LibraryName(libraryName))
 	if err != nil {
 		return nil, fmt.Errorf("error getting diagnostics: %s", err)
 	}

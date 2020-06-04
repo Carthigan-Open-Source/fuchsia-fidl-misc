@@ -19,6 +19,7 @@ import (
 )
 
 // LspServer is a wrapper around a LangHandler.
+// It is the entry point for all LSP communication with the client.
 type LspServer struct {
 	jsonrpc2.Handler
 }
@@ -45,6 +46,9 @@ type LangHandler struct {
 	analyzer *analysis.Analyzer
 }
 
+// Assert that LangHandler implements the jsonrpc2.Handler interface
+var _ jsonrpc2.Handler = (*LangHandler)(nil)
+
 // NewDefaultConfig returns a default configuration for the language server.
 func NewDefaultConfig() lsp.ServerCapabilities {
 	return lsp.ServerCapabilities{
@@ -60,12 +64,12 @@ func NewDefaultConfig() lsp.ServerCapabilities {
 
 // NewLangHandler returns a LangHandler with the given configuration, logger,
 // and set of CompiledLibraries.
-func NewLangHandler(cfg lsp.ServerCapabilities, trace *log.Logger, fidlProject analysis.CompiledLibraries) *LangHandler {
+func NewLangHandler(cfg lsp.ServerCapabilities, trace *log.Logger, analyzer *analysis.Analyzer) *LangHandler {
 	return &LangHandler{
 		log:      trace,
 		cfg:      cfg,
 		fs:       state.NewFileSystem(),
-		analyzer: analysis.NewAnalyzer(fidlProject),
+		analyzer: analyzer,
 	}
 }
 
@@ -120,6 +124,7 @@ func (h *LangHandler) Notify(ctx context.Context, conn *jsonrpc2.Conn, method st
 //   the state of the FileSystem -->
 //   wrap the analysis in relevant LSP type/object and send to the client.
 func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *jsonrpc2.Request) (result interface{}, err error) {
+	// TODO: locking over `h`
 	switch req.Method {
 	case "initialize":
 		// TODO: if server receives any request before `initialize`, it should
@@ -169,7 +174,7 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		}
 
 		h.handleOpenFile(params)
-		if err := h.analyzer.Analyze(h.fs, state.EditorFile(params.TextDocument.URI)); err != nil {
+		if err := h.analyzer.Analyze(h.fs, state.FileID(params.TextDocument.URI)); err != nil {
 			h.log.Println(err)
 		}
 		h.publishDiagnostics(ctx, conn, params.TextDocument.URI)
@@ -198,7 +203,7 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		}
 
 		h.handleDidChange(params)
-		if err := h.analyzer.Analyze(h.fs, state.EditorFile(params.TextDocument.URI)); err != nil {
+		if err := h.analyzer.Analyze(h.fs, state.FileID(params.TextDocument.URI)); err != nil {
 			h.log.Println(err)
 		}
 		h.publishDiagnostics(ctx, conn, params.TextDocument.URI)

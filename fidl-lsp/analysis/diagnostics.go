@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"os/exec"
 
+	fidlcommon "fidl-lsp/third_party/common"
+
 	"fidl-lsp/state"
 )
 
 // DiagnosticsOnLibrary retrieves the cached diagnostics for `lib`.
-func (a *Analyzer) DiagnosticsOnLibrary(lib LibraryName) (map[state.EditorFile][]Diagnostic, error) {
+func (a *Analyzer) DiagnosticsOnLibrary(lib fidlcommon.LibraryName) (map[state.FileID][]Diagnostic, error) {
 	if _, ok := a.libs[lib]; !ok {
 		return nil, fmt.Errorf("could not find library `%s`", lib)
 	}
@@ -45,15 +47,15 @@ type Diagnostic struct {
 	Suggestions []fidlLintSuggestion
 }
 
-func (a *Analyzer) fidlcDiagsFromStderr(stderr []byte) (map[state.EditorFile][]Diagnostic, error) {
+func (a *Analyzer) fidlcDiagsFromStderr(stderr []byte) (map[state.FileID][]Diagnostic, error) {
 	// Deserialize stderr into []Diagnostic
 	var diags []Diagnostic
 	if err := json.Unmarshal(stderr, &diags); err != nil {
 		return nil, fmt.Errorf("could not deserialize fidlc diagnostics: `%s`", err)
 	}
-	fileToDiags := make(map[state.EditorFile][]Diagnostic)
+	fileToDiags := make(map[state.FileID][]Diagnostic)
 	for i := range diags {
-		editorFile, err := a.inputFileToEditorFile(diags[i].Path)
+		editorFile, err := a.inputFileToFileID(diags[i].Path)
 		if err != nil {
 			continue
 		}
@@ -66,20 +68,20 @@ func (a *Analyzer) fidlcDiagsFromStderr(stderr []byte) (map[state.EditorFile][]D
 	return fileToDiags, nil
 }
 
-func (a *Analyzer) runFidlLint(path string) (map[state.EditorFile][]Diagnostic, error) {
+func (a *Analyzer) runFidlLint(path string) (map[state.FileID][]Diagnostic, error) {
 	// TODO: return early with an error if we got status code != 0 or 1?
 	// Otherwise, ignore err: we expect this to fail with status code 1 if there
 	// are any lints from fidl-lint.
-	out, _ := exec.Command(fidlLintPath, "--format=json", path).Output()
+	out, _ := exec.Command(a.cfg.FidlLintPath, "--format=json", path).Output()
 
 	// Deserialize stdout into []fidlLint
 	var diags []Diagnostic
 	if err := json.Unmarshal(out, &diags); err != nil {
 		return nil, fmt.Errorf("error deserializing fidl-lint output: %s", err)
 	}
-	fileToDiags := make(map[state.EditorFile][]Diagnostic)
+	fileToDiags := make(map[state.FileID][]Diagnostic)
 	for i := range diags {
-		editorFile, err := a.inputFileToEditorFile(diags[i].Path)
+		editorFile, err := a.inputFileToFileID(diags[i].Path)
 		if err != nil {
 			continue
 		}

@@ -4,12 +4,14 @@
 
 package analysis
 
+import fidlcommon "fidl-lsp/third_party/common"
+
 // Map from fully qualified name to type.kind, e.g.
 // "fuchsia.hardware.camera/Device": "interface"
 type decls map[string]string
 
 type dependency struct {
-	Name         LibraryName
+	Name         fidlcommon.LibraryName
 	Declarations decls
 }
 

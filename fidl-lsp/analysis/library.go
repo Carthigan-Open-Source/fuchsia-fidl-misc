@@ -18,7 +18,7 @@ type location struct {
 	Line, Column, Length int
 }
 
-type attribute struct {
+type Attribute struct {
 	Name  string
 	Value string
 }
@@ -35,22 +35,34 @@ const (
 	IdentifierType          = "identifier"
 )
 
-type elementType struct {
-	Kind       string
-	Identifier string `json:"identifier,omitempty"`
-	Subtype    string `json:"subtype,omitempty"`
+type typeCtor struct {
+	Name          string
+	Args          []typeCtor
+	Nullable      bool
+	Size          *constValue    `json:"maybe_size,omitempty"`
+	HandleSubtype *HandleSubtype `json:"maybe_handle_subtype,omitempty"`
 }
 
-type typeCtor struct {
-	Name string
-	Args []typeCtor
+type constValue struct {
+	Value string
 }
 
 type declType struct {
-	Kind        TypeKind
-	ElementType elementType `json:"element_type,omitempty"`
-	Identifier  string      `json:"identifier,omitempty"`
-	Subtype     string      `json:"subtype,omitempty"`
+	Kind TypeKind
+
+	// Array
+	ElementType  *declType `json:"element_type,omitempty"`
+	ElementCount uint      `json:"element_count,omitempty"`
+
+	// Vector
+	MaybeElementCount *uint `json:"maybe_element_count,omitempty"`
+	Nullable          bool  `json:"nullable,omitempty"`
+
+	// Handle
+	Subtype string `json:"subtype,omitempty"`
+	Rights  uint   `json:"rights,omitempty"`
+
+	Identifier string `json:"identifier,omitempty"`
 }
 
 type member struct {
@@ -58,7 +70,7 @@ type member struct {
 	Loc           location    `json:"location"`
 	Type          declType    `json:"type,omitempty"`
 	FromTypeAlias typeCtor    `json:"experimental_maybe_from_type_alias,omitempty"`
-	Attrs         []attribute `json:"maybe_attributes,omitempty"`
+	Attrs         []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type method struct {
@@ -66,7 +78,7 @@ type method struct {
 	Loc           location `json:"location"`
 	MaybeRequest  []member
 	MaybeResponse []member
-	Attrs         []attribute `json:"maybe_attributes,omitempty"`
+	Attrs         []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type bitsDecl struct {
@@ -74,7 +86,7 @@ type bitsDecl struct {
 	Loc           location `json:"location"`
 	Type          declType
 	FromTypeAlias typeCtor    `json:"experimental_maybe_from_type_alias,omitempty"`
-	Attrs         []attribute `json:"maybe_attributes,omitempty"`
+	Attrs         []Attribute `json:"maybe_attributes,omitempty"`
 	Members       []member
 }
 
@@ -85,7 +97,7 @@ type enumDecl struct {
 	// a string
 	Type          string
 	FromTypeAlias typeCtor    `json:"experimental_maybe_from_type_alias,omitempty"`
-	Attrs         []attribute `json:"maybe_attributes,omitempty"`
+	Attrs         []Attribute `json:"maybe_attributes,omitempty"`
 	Members       []member
 }
 
@@ -93,50 +105,52 @@ type constDecl struct {
 	Name          string
 	Loc           location `json:"location"`
 	Type          declType
+	Value         constValue  `json:"value"`
 	FromTypeAlias typeCtor    `json:"experimental_maybe_from_type_alias,omitempty"`
-	Attrs         []attribute `json:"maybe_attributes,omitempty"`
+	Attrs         []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type protocolDecl struct {
 	Name    string
 	Loc     location `json:"location"`
 	Methods []method
-	Attrs   []attribute `json:"maybe_attributes,omitempty"`
+	Attrs   []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type serviceDecl struct {
 	Name    string
 	Loc     location `json:"location"`
 	Members []member
-	Attrs   []attribute `json:"maybe_attributes,omitempty"`
+	Attrs   []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type structDecl struct {
-	Name    string
-	Loc     location `json:"location"`
-	Members []member
-	Attrs   []attribute `json:"maybe_attributes,omitempty"`
+	Name      string
+	Loc       location `json:"location"`
+	Members   []member
+	Attrs     []Attribute `json:"maybe_attributes,omitempty"`
+	Anonymous bool
 }
 
 type tableDecl struct {
 	Name    string
 	Loc     location `json:"location"`
 	Members []member
-	Attrs   []attribute `json:"maybe_attributes,omitempty"`
+	Attrs   []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type unionDecl struct {
 	Name    string
 	Loc     location `json:"location"`
 	Members []member
-	Attrs   []attribute `json:"maybe_attributes,omitempty"`
+	Attrs   []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 type typeAliasDecl struct {
 	Name     string
 	Loc      location    `json:"location"`
 	TypeCtor typeCtor    `json:"partial_type_ctor"`
-	Attrs    []attribute `json:"maybe_attributes,omitempty"`
+	Attrs    []Attribute `json:"maybe_attributes,omitempty"`
 }
 
 // TODO: rename to FidlJSONIR, or JSONLibrary?

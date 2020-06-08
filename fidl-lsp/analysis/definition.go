@@ -7,7 +7,6 @@ package analysis
 import (
 	"fmt"
 	"io/ioutil"
-	"strings"
 
 	fidlcommon "fidl-lsp/third_party/common"
 
@@ -55,31 +54,9 @@ func (a *Analyzer) DefinitionOfSymbol(fs *state.FileSystem, sym state.Symbol) ([
 		)
 	}
 
-	lib, ok := a.libs[name.LibraryName()]
-	if !ok {
-		return nil, fmt.Errorf("unknown library `%s`", name.LibraryName().FullyQualifiedName())
-	}
-	if lib.ir == nil {
-		if err := a.importLibrary(lib.json); err != nil {
-			return nil, fmt.Errorf(
-				"error importing library `%s`: %s",
-				name.LibraryName().FullyQualifiedName(),
-				err,
-			)
-		}
-	}
-
-	// Check that we have a symbolMap for this library, and look up this
-	// symbol's definition location in that symbolMap.
-	if lib.symbols == nil {
-		return nil, fmt.Errorf(
-			"no symbol map for library `%s`",
-			name.LibraryName().FullyQualifiedName(),
-		)
-	}
-	symInfo, ok := lib.symbols[name.FullyQualifiedName()]
-	if !ok {
-		return nil, fmt.Errorf("could not find definition of symbol `%s`", name.FullyQualifiedName())
+	symInfo, err := a.lookupSymbolInfo(name)
+	if err != nil {
+		return nil, fmt.Errorf("could not find definition of symbol `%s`: %s", name.FullyQualifiedName(), err)
 	}
 
 	return []state.Location{symInfo.definition}, nil
@@ -119,36 +96,4 @@ func (a *Analyzer) declarationsOfLibrary(fs *state.FileSystem, lib fidlcommon.Li
 		}
 	}
 	return locs
-}
-
-func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Symbol) (fidlcommon.Name, error) {
-	// If `sym` is a local name (not fully-qualified), we create a FQN by
-	// attaching its library name.
-	var fqn string
-	if !strings.Contains(sym.Name, ".") {
-		file, err := fs.File(sym.Location.FileID)
-		if err != nil {
-			return fidlcommon.Name{}, fmt.Errorf("could not open file `%s`", sym.Location.FileID)
-		}
-		libName, err := state.LibraryOfFile(file)
-		if err != nil {
-			return fidlcommon.Name{}, fmt.Errorf(
-				"could not find library of symbol `%s` in file `%s`",
-				sym.Name,
-				sym.Location.FileID,
-			)
-		}
-		fqn = libName.FullyQualifiedName() + "/" + sym.Name
-	} else {
-		// If the symbol contains '.', we assume it is a fully-qualified name.
-		i := strings.LastIndex(sym.Name, ".")
-		fqn = sym.Name[:i] + "/" + sym.Name[i+1:]
-	}
-
-	// Convert `fqn` to a fidlcommon.Name.
-	name, err := fidlcommon.ReadName(fqn)
-	if err != nil {
-		return fidlcommon.Name{}, fmt.Errorf("could not read fully-qualified name `%s`: %s", fqn, err)
-	}
-	return name, nil
 }

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os/exec"
+	"strconv"
 	"strings"
 
 	fidlcommon "fidl-lsp/third_party/common"
@@ -121,168 +122,200 @@ func (a *Analyzer) importLibrary(jsonPath string) error {
 	return nil
 }
 
-type symbolKind string
-
-const (
-	bitsKind      symbolKind = "bits"
-	constKind                = "const"
-	enumKind                 = "enum"
-	protocolKind             = "protocol"
-	serviceKind              = "service"
-	structKind               = "struct"
-	tableKind                = "table"
-	unionKind                = "union"
-	typeAliasKind            = "typeAlias"
-)
-
-type symbolInfo struct {
-	lib                string
-	name               string
-	definition         state.Location
-	attrs              []attribute
-	kind               symbolKind
-	isMember           bool
-	isMethod           bool
-	typeInfo           interface{}
-	maybeFromTypeAlias typeCtor
-}
-
 type symbolMap map[string]*symbolInfo
 
 func (a *Analyzer) genSymbolMap(l FidlLibrary) (symbolMap, error) {
-	// TODO: skip SomeLongAnonymousPrefix* structs? (are we double counting method request/response params?)
-	// TODO: how to handle const literals?
-
 	sm := make(symbolMap)
 
 	for _, d := range l.BitsDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:                l.Name,
-			name:               d.Name,
-			definition:         a.fidlLocToStateLoc(d.Loc),
-			kind:               bitsKind,
-			typeInfo:           d.Type,
-			maybeFromTypeAlias: d.FromTypeAlias,
-			attrs:              d.Attrs,
+			name:       d.Name,
+			definition: a.fidlLocToStateLoc(d.Loc),
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   BitsKind,
+					Bits: &BitsTypeInfo{
+						Type: d.Type.Type(),
+					},
+				},
+				Attrs: d.Attrs,
+			},
 		}
-		a.addMembersToSymbolMap(sm, l.Name, d.Name, bitsKind, d.Members)
+		a.addMembersToSymbolMap(sm, d.Name, d.Members)
 	}
 	for _, d := range l.ConstDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:                l.Name,
-			name:               d.Name,
-			definition:         a.fidlLocToStateLoc(d.Loc),
-			kind:               constKind,
-			typeInfo:           d.Type,
-			maybeFromTypeAlias: d.FromTypeAlias,
-			attrs:              d.Attrs,
+			name:       d.Name,
+			definition: a.fidlLocToStateLoc(d.Loc),
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   ConstKind,
+					Const: &ConstTypeInfo{
+						Type:  d.Type.Type(),
+						Value: d.Value.Value,
+					},
+				},
+				Attrs: d.Attrs,
+			},
 		}
 	}
 	for _, d := range l.EnumDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:                l.Name,
-			name:               d.Name,
-			definition:         a.fidlLocToStateLoc(d.Loc),
-			kind:               enumKind,
-			typeInfo:           d.Type,
-			maybeFromTypeAlias: d.FromTypeAlias,
-			attrs:              d.Attrs,
+			name:       d.Name,
+			definition: a.fidlLocToStateLoc(d.Loc),
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   EnumKind,
+					Enum: &EnumTypeInfo{
+						Type: PrimitiveSubtype(d.Type),
+					},
+				},
+				Attrs: d.Attrs,
+			},
 		}
-		a.addMembersToSymbolMap(sm, l.Name, d.Name, enumKind, d.Members)
+		a.addMembersToSymbolMap(sm, d.Name, d.Members)
 	}
 	for _, d := range l.ProtocolDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:        l.Name,
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
-			kind:       protocolKind,
-			attrs:      d.Attrs,
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   ProtocolKind,
+				},
+				Attrs: d.Attrs,
+			},
 		}
 		for _, m := range d.Methods {
 			methodName := fmt.Sprintf("%s.%s", d.Name, m.Name)
 			sm[methodName] = &symbolInfo{
-				lib:        l.Name,
-				name:       methodName,
+				name:       m.Name,
 				definition: a.fidlLocToStateLoc(m.Loc),
-				kind:       protocolKind,
-				isMethod:   true,
-				attrs:      m.Attrs,
+				typeInfo: Type{
+					IsMethod: true,
+					Attrs:    m.Attrs,
+				},
 			}
 			if len(m.MaybeRequest) > 0 {
-				a.addMembersToSymbolMap(sm, l.Name, methodName, protocolKind, m.MaybeRequest)
+				a.addMembersToSymbolMap(sm, methodName, m.MaybeRequest)
 			}
 			if len(m.MaybeResponse) > 0 {
-				a.addMembersToSymbolMap(sm, l.Name, methodName, protocolKind, m.MaybeResponse)
+				a.addMembersToSymbolMap(sm, methodName, m.MaybeResponse)
 			}
 		}
 	}
 	for _, d := range l.ServiceDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:        l.Name,
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
-			kind:       serviceKind,
-			attrs:      d.Attrs,
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   ServiceKind,
+				},
+				Attrs: d.Attrs,
+			},
 		}
-		a.addMembersToSymbolMap(sm, l.Name, d.Name, serviceKind, d.Members)
+		a.addMembersToSymbolMap(sm, d.Name, d.Members)
 	}
 	for _, d := range l.StructDecls {
+		// Skip anonymous structs, since we add them to the symbol map as method
+		// parameter structs
+		if d.Anonymous {
+			continue
+		}
 		sm[d.Name] = &symbolInfo{
-			lib:        l.Name,
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
-			kind:       structKind,
-			attrs:      d.Attrs,
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   StructKind,
+				},
+				Attrs: d.Attrs,
+			},
 		}
-		a.addMembersToSymbolMap(sm, l.Name, d.Name, structKind, d.Members)
+		a.addMembersToSymbolMap(sm, d.Name, d.Members)
 	}
 	for _, d := range l.TableDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:        l.Name,
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
-			kind:       tableKind,
-			attrs:      d.Attrs,
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   TableKind,
+				},
+				Attrs: d.Attrs,
+			},
 		}
-		a.addMembersToSymbolMap(sm, l.Name, d.Name, tableKind, d.Members)
+		a.addMembersToSymbolMap(sm, d.Name, d.Members)
 	}
 	for _, d := range l.UnionDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:        l.Name,
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
-			kind:       unionKind,
-			attrs:      d.Attrs,
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   UnionKind,
+				},
+				Attrs: d.Attrs,
+			},
 		}
-		a.addMembersToSymbolMap(sm, l.Name, d.Name, unionKind, d.Members)
+		a.addMembersToSymbolMap(sm, d.Name, d.Members)
 	}
 	for _, d := range l.TypeAliasDecls {
 		sm[d.Name] = &symbolInfo{
-			lib:        l.Name,
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
-			kind:       typeAliasKind,
-			typeInfo:   d.TypeCtor,
-			attrs:      d.Attrs,
+			typeInfo: Type{
+				Kind: IdentifierType,
+				Identifier: &IdentifierTypeInfo{
+					IsDecl: true,
+					Name:   d.Name,
+					Kind:   TypeAliasKind,
+					TypeAlias: &TypeAliasTypeInfo{
+						Type: d.TypeCtor.Type(),
+					},
+				},
+				Attrs: d.Attrs,
+			},
 		}
 	}
 
 	return sm, nil
 }
 
-func (a *Analyzer) addMembersToSymbolMap(sm symbolMap, libName string, declName string, kind symbolKind, members []member) {
+func (a *Analyzer) addMembersToSymbolMap(sm symbolMap, declName string, members []member) {
 	for _, m := range members {
 		memberName := fmt.Sprintf("%s.%s", declName, m.Name)
 		sm[memberName] = &symbolInfo{
-			lib:                libName,
-			name:               memberName,
-			definition:         a.fidlLocToStateLoc(m.Loc),
-			kind:               kind,
-			isMember:           true,
-			typeInfo:           m.Type,
-			maybeFromTypeAlias: m.FromTypeAlias,
-			attrs:              m.Attrs,
+			name:       m.Name,
+			definition: a.fidlLocToStateLoc(m.Loc),
+			typeInfo:   m.Type.Type(),
 		}
+		sm[memberName].typeInfo.Attrs = m.Attrs
 	}
 }
 
@@ -297,7 +330,7 @@ func (a *Analyzer) fidlLocToStateLoc(loc location) state.Location {
 		//
 		// The `Filename` in a decl's location is recorded relative to where
 		// fidlc was invoked. All the locations in CompiledLibraries are
-		// prepended with "../../" which can be replaced by $FUCHSIA_DIR/.
+		// prepended with "../../" which can be replaced by the `BuildRootDir`.
 		fileID = state.FileID(strings.Replace(loc.Filename, "../..", a.cfg.BuildRootDir, 1))
 	}
 	return state.Location{
@@ -306,5 +339,140 @@ func (a *Analyzer) fidlLocToStateLoc(loc location) state.Location {
 			Start: state.Position{Line: loc.Line - 1, Character: loc.Column - 1},
 			End:   state.Position{Line: loc.Line - 1, Character: loc.Column - 1 + loc.Length},
 		},
+	}
+}
+
+func (d declType) Type() Type {
+	t := Type{Kind: d.Kind}
+
+	switch d.Kind {
+	default:
+		// Sometimes this will be called with a zeroed declType, e.g. for bits
+		// and enum members, which don't have types.
+		return t
+	case ArrayType:
+		t.Array = &ArrayTypeInfo{
+			ElementType:  d.ElementType.Type(),
+			ElementCount: d.ElementCount,
+		}
+	case VectorType:
+		t.Vector = &VectorTypeInfo{
+			ElementType:  d.ElementType.Type(),
+			ElementCount: d.MaybeElementCount,
+			Nullable:     d.Nullable,
+		}
+	case StringType:
+		t.String = &StringTypeInfo{
+			ElementCount: d.MaybeElementCount,
+			Nullable:     d.Nullable,
+		}
+	case HandleType:
+		t.Handle = &HandleTypeInfo{
+			Subtype:  HandleSubtype(d.Subtype),
+			Rights:   d.Rights,
+			Nullable: d.Nullable,
+		}
+	case RequestType:
+		t.Request = &RequestTypeInfo{
+			Subtype:  d.Subtype,
+			Nullable: d.Nullable,
+		}
+	case PrimitiveType:
+		t.Primitive = &PrimitiveTypeInfo{
+			Subtype: PrimitiveSubtype(d.Subtype),
+		}
+	case IdentifierType:
+		t.Identifier = &IdentifierTypeInfo{
+			Identifier: d.Identifier,
+			Nullable:   d.Nullable,
+		}
+	}
+
+	return t
+}
+
+func (t typeCtor) Type() Type {
+	switch t.Name {
+	case string(ArrayType):
+		ty := Type{
+			Kind: ArrayType,
+			Array: &ArrayTypeInfo{
+				ElementType: t.Args[0].Type(),
+			},
+		}
+		if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
+			ty.Array.ElementCount = uint(count)
+		}
+		return ty
+
+	case string(VectorType):
+		ty := Type{
+			Kind: VectorType,
+			Vector: &VectorTypeInfo{
+				ElementType: t.Args[0].Type(),
+				Nullable:    t.Nullable,
+			},
+		}
+		if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
+			countUint := uint(count)
+			ty.Vector.ElementCount = &countUint
+		}
+		return ty
+
+	case string(StringType):
+		ty := Type{
+			Kind: StringType,
+			String: &StringTypeInfo{
+				Nullable: t.Nullable,
+			},
+		}
+		if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
+			countUint := uint(count)
+			ty.String.ElementCount = &countUint
+		}
+		return ty
+
+	case string(HandleType):
+		ty := Type{
+			Kind: HandleType,
+			Handle: &HandleTypeInfo{
+				Nullable: t.Nullable,
+			},
+		}
+		if t.HandleSubtype != nil {
+			ty.Handle.Subtype = *t.HandleSubtype
+		}
+		return ty
+
+	case string(RequestType):
+		return Type{
+			Kind: RequestType,
+			Request: &RequestTypeInfo{
+				Subtype:  t.Args[0].Name,
+				Nullable: t.Nullable,
+			},
+		}
+
+	case string(Bool), Int8, Int16, Int32, Int64, Uint8, Uint16, Uint32, Uint64, Float32, Float64:
+		return Type{
+			Kind: PrimitiveType,
+			Primitive: &PrimitiveTypeInfo{
+				Subtype: PrimitiveSubtype(t.Name),
+			},
+		}
+
+	default:
+		// We assume it is the name of an identifier type.
+		return Type{
+			Kind: IdentifierType,
+			Identifier: &IdentifierTypeInfo{
+				Identifier: t.Name,
+				Nullable:   t.Nullable,
+			},
+		}
+		// Nullable
+		// Args
+		// Size
+		// HandleSubtype
 	}
 }

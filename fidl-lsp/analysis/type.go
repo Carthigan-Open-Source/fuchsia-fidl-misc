@@ -27,21 +27,6 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 		}
 	}
 
-	// TODO: if we want to support hovering over members (e.g. struct fields,
-	// method parameters, bits members) or protocol methods, we need to check
-	// here whether the symbol is namespaced -- whether it is inside a
-	// declaration.
-	// If it is, prepend it with that declaration's name. For example, this
-	// struct field:
-	//
-	//     struct Foo {
-	//         MyType my_field;
-	//                ~~~~~~~~
-	//     }
-	//
-	// Would become "library.name/Foo.my_field", as this is how it's stored in
-	// the symbol map.
-
 	// Otherwise, we assume it is a local or fully-qualified name
 	name, err := a.symbolToFullyQualifiedName(fs, sym)
 	if err != nil {

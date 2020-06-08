@@ -132,7 +132,8 @@ func (a *Analyzer) genSymbolMap(l FidlLibrary) (symbolMap, error) {
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
 			typeInfo: Type{
-				Kind: IdentifierType,
+				FromTypeAlias: d.FromTypeAlias.TypeAlias(),
+				Kind:          IdentifierType,
 				Identifier: &IdentifierTypeInfo{
 					IsDecl: true,
 					Name:   d.Name,
@@ -151,7 +152,8 @@ func (a *Analyzer) genSymbolMap(l FidlLibrary) (symbolMap, error) {
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
 			typeInfo: Type{
-				Kind: IdentifierType,
+				FromTypeAlias: d.FromTypeAlias.TypeAlias(),
+				Kind:          IdentifierType,
 				Identifier: &IdentifierTypeInfo{
 					IsDecl: true,
 					Name:   d.Name,
@@ -170,7 +172,8 @@ func (a *Analyzer) genSymbolMap(l FidlLibrary) (symbolMap, error) {
 			name:       d.Name,
 			definition: a.fidlLocToStateLoc(d.Loc),
 			typeInfo: Type{
-				Kind: IdentifierType,
+				FromTypeAlias: d.FromTypeAlias.TypeAlias(),
+				Kind:          IdentifierType,
 				Identifier: &IdentifierTypeInfo{
 					IsDecl: true,
 					Name:   d.Name,
@@ -315,6 +318,7 @@ func (a *Analyzer) addMembersToSymbolMap(sm symbolMap, declName string, members 
 			definition: a.fidlLocToStateLoc(m.Loc),
 			typeInfo:   m.Type.Type(),
 		}
+		sm[memberName].typeInfo.FromTypeAlias = m.FromTypeAlias.TypeAlias()
 		sm[memberName].typeInfo.Attrs = m.Attrs
 	}
 }
@@ -395,13 +399,16 @@ func (t typeCtor) Type() Type {
 	switch t.Name {
 	case string(ArrayType):
 		ty := Type{
-			Kind: ArrayType,
-			Array: &ArrayTypeInfo{
-				ElementType: t.Args[0].Type(),
-			},
+			Kind:  ArrayType,
+			Array: &ArrayTypeInfo{},
 		}
-		if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
-			ty.Array.ElementCount = uint(count)
+		if len(t.Args) > 0 {
+			ty.Array.ElementType = t.Args[0].Type()
+		}
+		if t.Size != nil {
+			if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
+				ty.Array.ElementCount = uint(count)
+			}
 		}
 		return ty
 
@@ -409,13 +416,17 @@ func (t typeCtor) Type() Type {
 		ty := Type{
 			Kind: VectorType,
 			Vector: &VectorTypeInfo{
-				ElementType: t.Args[0].Type(),
-				Nullable:    t.Nullable,
+				Nullable: t.Nullable,
 			},
 		}
-		if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
-			countUint := uint(count)
-			ty.Vector.ElementCount = &countUint
+		if len(t.Args) > 0 {
+			ty.Vector.ElementType = t.Args[0].Type()
+		}
+		if t.Size != nil {
+			if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
+				countUint := uint(count)
+				ty.Vector.ElementCount = &countUint
+			}
 		}
 		return ty
 
@@ -426,9 +437,11 @@ func (t typeCtor) Type() Type {
 				Nullable: t.Nullable,
 			},
 		}
-		if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
-			countUint := uint(count)
-			ty.String.ElementCount = &countUint
+		if t.Size != nil {
+			if count, err := strconv.ParseUint(t.Size.Value, 10, 32); err == nil {
+				countUint := uint(count)
+				ty.String.ElementCount = &countUint
+			}
 		}
 		return ty
 
@@ -445,13 +458,16 @@ func (t typeCtor) Type() Type {
 		return ty
 
 	case string(RequestType):
-		return Type{
+		ty := Type{
 			Kind: RequestType,
 			Request: &RequestTypeInfo{
-				Subtype:  t.Args[0].Name,
 				Nullable: t.Nullable,
 			},
 		}
+		if len(t.Args) > 0 {
+			ty.Request.Subtype = t.Args[0].Name
+		}
+		return ty
 
 	case string(Bool), Int8, Int16, Int32, Int64, Uint8, Uint16, Uint32, Uint64, Float32, Float64:
 		return Type{
@@ -470,9 +486,12 @@ func (t typeCtor) Type() Type {
 				Nullable:   t.Nullable,
 			},
 		}
-		// Nullable
-		// Args
-		// Size
-		// HandleSubtype
 	}
+}
+
+func (t typeCtor) TypeAlias() *string {
+	if t.Name == "" {
+		return nil
+	}
+	return &t.Name
 }

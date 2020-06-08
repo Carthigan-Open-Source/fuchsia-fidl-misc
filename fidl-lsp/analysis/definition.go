@@ -7,6 +7,7 @@ package analysis
 import (
 	"fmt"
 	"io/ioutil"
+	"log"
 
 	fidlcommon "fidl-lsp/third_party/common"
 
@@ -34,6 +35,7 @@ import (
 //			FOO = 0;
 // 		}
 //		const ZERO = B.FOO;
+//
 func (a *Analyzer) DefinitionOfSymbol(fs *state.FileSystem, sym state.Symbol) ([]state.Location, error) {
 	// If `sym` is a library name, return locations pointing at all the files in
 	// the library (specifically, pointing at their `library` declarations).
@@ -83,6 +85,7 @@ func (a *Analyzer) declarationsOfLibrary(fs *state.FileSystem, lib fidlcommon.Li
 			// If we don't have the file in memory, read it in
 			bytes, err := ioutil.ReadFile(string(fileID))
 			if err != nil {
+				log.Printf("could not read in file `%s`: %s", fileID, err)
 				continue
 			}
 			file = string(bytes)

@@ -70,6 +70,7 @@ func NewDefaultConfig() Config {
 			DocumentFormattingProvider: true,
 			DocumentLinkProvider:       &documentLinkOptions{},
 			HoverProvider:              true,
+			ReferencesProvider:         true,
 			TextDocumentSync: &lsp.TextDocumentSyncOptionsOrKind{
 				Options: &lsp.TextDocumentSyncOptions{
 					OpenClose: true,
@@ -271,6 +272,17 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		}
 
 		return h.handleHover(params)
+
+	case "textDocument/references":
+		if req.Params == nil {
+			return nil, &jsonrpc2.Error{Code: jsonrpc2.CodeInvalidParams}
+		}
+		var params lsp.TextDocumentPositionParams
+		if err := json.Unmarshal(*req.Params, &params); err != nil {
+			return nil, err
+		}
+
+		return h.handleReferences(params)
 
 	default:
 		return nil, &jsonrpc2.Error{

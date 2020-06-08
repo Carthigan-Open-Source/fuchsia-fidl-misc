@@ -26,7 +26,9 @@ type Type struct {
 	// If IsMethod is true, only Attrs is set.
 	IsMethod bool
 
-	Attrs []Attribute
+	// Set if this type is actually a resolved alias
+	FromTypeAlias *string
+	Attrs         []Attribute
 
 	Kind TypeKind
 
@@ -185,6 +187,21 @@ type TypeAliasTypeInfo struct {
 }
 
 func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Symbol) (fidlcommon.Name, error) {
+	// TODO: if we want to support hovering over members (e.g. struct fields,
+	// method parameters, bits members) or protocol methods, we need to check
+	// here whether the symbol is namespaced -- whether it is inside a
+	// declaration.
+	// If it is, prepend it with that declaration's name. For example, this
+	// struct field:
+	//
+	//     struct Foo {
+	//         MyType my_field;
+	//                ~~~~~~~~
+	//     }
+	//
+	// Would become "library.name/Foo.my_field", as this is how it's stored in
+	// the symbol map.
+
 	// If `sym` is a local name (not fully-qualified), we create a FQN by
 	// attaching its library name.
 	var fqn string

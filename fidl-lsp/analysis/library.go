@@ -75,9 +75,9 @@ type member struct {
 
 type method struct {
 	Name          string
-	Loc           location `json:"location"`
-	MaybeRequest  []member
-	MaybeResponse []member
+	Loc           location    `json:"location"`
+	MaybeRequest  []member    `json:"maybe_request,omitempty"`
+	MaybeResponse []member    `json:"maybe_response,omitempty"`
 	Attrs         []Attribute `json:"maybe_attributes,omitempty"`
 }
 

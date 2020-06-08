@@ -52,7 +52,10 @@ var _ jsonrpc2.Handler = (*LangHandler)(nil)
 
 type Config struct {
 	serverCapabilities serverCapabilities
-	baseRefURI         string
+
+	// The base URI for reference links. Currently we linkify Fuchsia platform
+	// library imports, and the links point to the SDK docs.
+	baseRefURI string
 }
 
 func (c *Config) FormatRefURI(libraryName fidlcommon.LibraryName) string {
@@ -63,6 +66,7 @@ func (c *Config) FormatRefURI(libraryName fidlcommon.LibraryName) string {
 func NewDefaultConfig() Config {
 	return Config{
 		serverCapabilities: serverCapabilities{
+			DefinitionProvider:         true,
 			DocumentFormattingProvider: true,
 			DocumentLinkProvider:       &documentLinkOptions{},
 			TextDocumentSync: &lsp.TextDocumentSyncOptionsOrKind{
@@ -222,6 +226,17 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		}
 		h.publishDiagnostics(ctx, conn, params.TextDocument.URI)
 		return nil, nil
+
+	case "textDocument/definition":
+		if req.Params == nil {
+			return nil, &jsonrpc2.Error{Code: jsonrpc2.CodeInvalidParams}
+		}
+		var params lsp.TextDocumentPositionParams
+		if err := json.Unmarshal(*req.Params, &params); err != nil {
+			return nil, err
+		}
+
+		return h.handleDefinition(params)
 
 	case "textDocument/documentLink":
 		if req.Params == nil {

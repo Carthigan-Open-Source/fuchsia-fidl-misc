@@ -49,8 +49,8 @@ func (h *LangHandler) getDiagnosticsForLibraryWithFile(uri lsp.DocumentURI) (map
 
 	// Convert analysis.Diagnostics --> lsp.Diagnostics
 	lspDiags := make(map[lsp.DocumentURI][]lsp.Diagnostic)
-	for editorFile, fileDiags := range diags {
-		fileURI := lsp.DocumentURI(editorFile)
+	for fileID, fileDiags := range diags {
+		fileURI := lsp.DocumentURI(fileID)
 		lspDiags[fileURI] = []lsp.Diagnostic{}
 
 		for _, diag := range fileDiags {

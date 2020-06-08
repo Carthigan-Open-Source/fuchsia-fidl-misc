@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"io/ioutil"
+	"log"
 	"os"
 
 	fidlcommon "fidl-lsp/third_party/common"
@@ -15,10 +16,13 @@ import (
 	"fidl-lsp/state"
 )
 
-// Config keeps track of where the Analyzer can find FIDL tools.
+// Config keeps track of where the Analyzer can find FIDL tools, as well as the
+// root build directory, to which all locations in CompiledLibraries are
+// relative.
 // This config will be exposed where possible as settings in FIDL LSP client IDE
 // extensions.
 type Config struct {
+	BuildRootDir   string
 	FidlcPath      string
 	FidlLintPath   string
 	FidlFormatPath string
@@ -29,11 +33,13 @@ type Config struct {
 // exists (`json`), its deserialized JSON IR (`ir`), and any diagnostics on it.
 // `deps` and `files` are treated as sets.
 type Library struct {
-	deps  map[fidlcommon.LibraryName]bool
-	files map[string]bool
-	json  string
-	ir    *FidlLibrary // nil if not yet imported
-	diags map[state.FileID][]Diagnostic
+	deps map[fidlcommon.LibraryName]bool
+	// This library's constituent files in the form of absolute paths
+	files   map[string]bool
+	json    string
+	ir      *FidlLibrary // nil if not yet imported
+	diags   map[state.FileID][]Diagnostic
+	symbols symbolMap
 }
 
 // Analyzer compiles FIDL libraries and extracts analyses from them, including
@@ -71,17 +77,18 @@ func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
 		inputFilesFIDL: make(map[state.FileID]string),
 		inputFilesJSON: make(map[fidlcommon.LibraryName]string),
 	}
-	for libName, lib := range compiledLibraries {
-		a.libs[fidlcommon.MustReadLibraryName(libName)] = &Library{
+	for name, lib := range compiledLibraries {
+		libName := fidlcommon.MustReadLibraryName(name)
+		a.libs[libName] = &Library{
 			deps:  make(map[fidlcommon.LibraryName]bool, len(lib.Deps)),
 			files: make(map[string]bool, len(lib.Files)),
 			json:  lib.JSON,
 		}
 		for _, dep := range lib.Deps {
-			a.libs[fidlcommon.MustReadLibraryName(libName)].deps[fidlcommon.MustReadLibraryName(dep)] = true
+			a.libs[libName].deps[fidlcommon.MustReadLibraryName(dep)] = true
 		}
 		for _, file := range lib.Files {
-			a.libs[fidlcommon.MustReadLibraryName(libName)].files[file] = true
+			a.libs[libName].files[file] = true
 		}
 	}
 	return a
@@ -115,12 +122,12 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.FileID) error {
 		lib := a.libs[libName]
 		// If the file currently being edited was already part of lib.files,
 		// delete that and replace it with the temporary/edited version.
-		if absPath, err := state.FileIDToPath(path); err == nil {
+		if absPath, err := state.FileIDToPath(path); err != nil {
+			log.Printf("error parsing: %s\n", err)
+		} else {
 			if _, ok := lib.files[absPath]; ok {
 				delete(lib.files, absPath)
 			}
-		} else {
-			fmt.Fprint(os.Stderr, "error parsing\n")
 		}
 
 		lib.files[inputFilePath] = true
@@ -178,9 +185,9 @@ func (a *Analyzer) writeFileToTmp(fs *state.FileSystem, path state.FileID) (stri
 }
 
 func (a *Analyzer) inputFileToFileID(inputFilePath string) (state.FileID, error) {
-	for editorFile, inputFile := range a.inputFilesFIDL {
+	for fileID, inputFile := range a.inputFilesFIDL {
 		if inputFile == inputFilePath {
-			return editorFile, nil
+			return fileID, nil
 		}
 	}
 	return "", fmt.Errorf("could not find input file `%s`", inputFilePath)

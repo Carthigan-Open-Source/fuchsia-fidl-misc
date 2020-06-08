@@ -15,10 +15,10 @@ import (
 func (h *LangHandler) handleDocumentLinks(params documentLinkParams) ([]documentLink, error) {
 	file, err := h.fs.File(state.FileID(params.TextDocument.URI))
 	if err != nil {
-		return []documentLink{}, fmt.Errorf("could not find file `%s`", params.TextDocument.URI)
+		return nil, fmt.Errorf("could not find file `%s`", params.TextDocument.URI)
 	}
 	imports := state.ParsePlatformImportsMatch(file)
-	links := make([]documentLink, 0)
+	links := []documentLink{}
 	for _, m := range imports {
 		links = append(links, documentLink{
 			Range: lsp.Range{

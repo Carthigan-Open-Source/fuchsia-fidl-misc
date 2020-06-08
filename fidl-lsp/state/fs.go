@@ -23,7 +23,12 @@ type FileID string
 // files on the client.
 type FileSystem struct {
 	// TODO: should this be a map[FileID][]byte instead?
-	files map[FileID]string
+
+	// `files` is stored as a map of FileIDs to files that are split by line
+	// (but retaining their '\n' characters).
+	// This speeds up the common operation of searching for a symbol at a given
+	// (line, column) in the file as the file is indexed by line.
+	files map[FileID][]string
 
 	// TODO: RWLock for safe concurrency
 }
@@ -42,6 +47,12 @@ type Position struct {
 	Character int
 }
 
+// Location represents a range in a particular file.
+type Location struct {
+	FileID FileID
+	Range  Range
+}
+
 // Change represents a single diff in a source file.
 // Range is the range that is being changed. RangeLength is the length of the
 // replacement text (0 if the range is being deleted). Text is the text to
@@ -54,27 +65,27 @@ type Change struct {
 // NewFileSystem returns an initialized empty FileSystem.
 func NewFileSystem() *FileSystem {
 	return &FileSystem{
-		files: make(map[FileID]string),
+		files: make(map[FileID][]string),
 	}
 }
 
 // File is a read-only accessor for the in-memory file with ID `path`.
 func (fs *FileSystem) File(path FileID) (string, error) {
-	if file, ok := fs.files[path]; ok {
-		return file, nil
+	if lines, ok := fs.files[path]; ok {
+		return strings.Join(lines, ""), nil
 	}
 	return "", fmt.Errorf("file `%s` not in memory", path)
 }
 
-// Files returns all of the in-memory files for traversal.
-func (fs *FileSystem) Files() map[FileID]string {
-	return fs.files
+// NFiles returns the number of in-memory files.
+func (fs *FileSystem) NFiles() int {
+	return len(fs.files)
 }
 
 // NewFile copies `text` into the FileSystem's in-memory file system ("opening"
 // the file), indexed by the FileID `path`.
 func (fs *FileSystem) NewFile(path FileID, text string) {
-	fs.files[path] = text
+	fs.files[path] = strings.SplitAfter(text, "\n")
 }
 
 // DeleteFile deletes the FileSystem's in-memory representation of the file
@@ -95,51 +106,47 @@ func (fs *FileSystem) ApplyChanges(path FileID, changes []Change) error {
 			return err
 		}
 
+		file := strings.Join(fs.files[path], "")
+
 		// Copy file over to new buffer with inserted text change
 		var newFile strings.Builder
-		newFile.WriteString(fs.files[path][:start])
+		newFile.WriteString(file[:start])
 		newFile.WriteString(change.NewContent)
-		newFile.WriteString(fs.files[path][end:])
-		fs.files[path] = newFile.String()
+		newFile.WriteString(file[end:])
+		fs.files[path] = strings.SplitAfter(newFile.String(), "\n")
 	}
 	return nil
 }
 
 // OffsetInFile converts a Position (line, character) to a rune offset in
 // `contents`.
-func OffsetInFile(contents string, pos Position) (uint, error) {
-	var (
-		line, col int
-		offset    uint
-	)
-	for _, c := range contents {
-		if line == pos.Line && col == pos.Character {
-			return offset, nil
-		}
-		offset++
-		if c == '\n' {
-			line++
-			col = 0
-		} else {
-			col++
+func OffsetInFile(lines []string, pos Position) (uint, error) {
+	var offset uint
+	for line, l := range lines {
+		for col := range l {
+			if line == pos.Line && col == pos.Character {
+				return offset, nil
+			}
+			offset++
 		}
 	}
 	// Check if pos is pointing at the end of the file
-	if line == pos.Line && col == pos.Character {
+	lastLine := len(lines) - 1
+	if pos.Line == lastLine && pos.Character == len(lines[lastLine]) {
 		return offset, nil
 	}
 	return 0, fmt.Errorf(
 		"position %#v was out of bounds in file with %d lines, %d total chars",
 		pos,
-		line+1,
+		len(lines),
 		offset,
 	)
 }
 
 // FileIDToPath converts a FileID, which is in the form of a file schema URI
 // ("file:///"), to an absolute path.
-func FileIDToPath(editorFile FileID) (string, error) {
-	fileURI, err := url.Parse(string(editorFile))
+func FileIDToPath(fileID FileID) (string, error) {
+	fileURI, err := url.Parse(string(fileID))
 	if err != nil {
 		return "", fmt.Errorf("could not parse FileID: %s", err)
 	}

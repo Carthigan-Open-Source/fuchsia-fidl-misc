@@ -75,7 +75,7 @@ using fuchsia.import2;
 	// itself, which we don't check. So there should be (# of dependencies + 1)
 	// total --files args.
 	if len(fidlcArgs) != len(expArgs)+1 {
-		t.Fatalf("incorrect number of fidlc --files args %d: expected %d", len(fidlcArgs), len(expArgs)+len(fs.Files()))
+		t.Fatalf("incorrect number of fidlc --files args %d: expected %d", len(fidlcArgs), len(expArgs)+fs.NFiles())
 	}
 	for _, expArg := range expArgs {
 		if indexOf(fidlcArgs, expArg) == -1 {
@@ -128,7 +128,7 @@ using fuchsia.import2; // depends on import 4
 		"--files",
 	}
 	if len(fidlcArgs) != len(expArgs)+1 {
-		t.Fatalf("incorrect number of fidlc --files args %d: expected %d", len(fidlcArgs), len(expArgs)+len(fs.Files()))
+		t.Fatalf("incorrect number of fidlc --files args %d: expected %d", len(fidlcArgs), len(expArgs)+fs.NFiles())
 	}
 	for _, expArg := range expArgs {
 		if indexOf(fidlcArgs, expArg) == -1 {
@@ -194,7 +194,7 @@ using fuchsia.import2; // depends on import 4
 	}
 	if len(fidlcArgs) != len(expArgs)+2 {
 		t.Errorf("args: %v\n", fidlcArgs)
-		t.Fatalf("incorrect number of fidlc --files args %d: expected %d", len(fidlcArgs), len(expArgs)+len(fs.Files()))
+		t.Fatalf("incorrect number of fidlc --files args %d: expected %d", len(fidlcArgs), len(expArgs)+fs.NFiles())
 	}
 	// We don't test the topological sort, just that all the required files are present.
 	for _, expArg := range expArgs {

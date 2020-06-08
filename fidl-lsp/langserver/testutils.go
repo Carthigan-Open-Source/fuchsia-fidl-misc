@@ -31,6 +31,7 @@ func NewHandlerWithFiles(files ...TestFile) *LangHandler {
 		log.New(os.Stderr, "[LSP Test] ", log.Lshortfile),
 		analysis.NewAnalyzer(
 			analysis.Config{
+				BuildRootDir:   fuchsiaDir,
 				FidlcPath:      fidlcPath,
 				FidlLintPath:   fidlLintPath,
 				FidlFormatPath: fidlFormatPath,

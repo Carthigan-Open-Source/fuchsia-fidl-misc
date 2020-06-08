@@ -5,6 +5,7 @@
 package langserver
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/sourcegraph/go-lsp"
@@ -19,6 +20,7 @@ library test;
 using fuchsia.io;
 using non.platform.import;
 `
+	lines := strings.SplitAfter(fileText, "\n")
 
 	handler := NewHandlerWithFiles(TestFile{
 		Name: "test.fidl",
@@ -43,14 +45,14 @@ using non.platform.import;
 		found := false
 		for _, link := range links {
 			start, err := state.OffsetInFile(
-				fileText,
+				lines,
 				state.Position{Line: link.Range.Start.Line, Character: link.Range.Start.Character},
 			)
 			if err != nil {
 				t.Fatalf("could not get offset of link in file: %s", err)
 			}
 			end, err := state.OffsetInFile(
-				fileText,
+				lines,
 				state.Position{Line: link.Range.End.Line, Character: link.Range.End.Character},
 			)
 			if err != nil {

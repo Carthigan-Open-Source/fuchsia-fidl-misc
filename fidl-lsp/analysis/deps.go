@@ -30,8 +30,8 @@ type CompiledLibrary struct {
 	JSON  string
 }
 
-// GetFidlProject builds a CompiledLibraries out of a fidl_project.json file.
-func GetFidlProject(fidlProjectPath string) (CompiledLibraries, error) {
+// LoadFidlProject builds a CompiledLibraries out of a fidl_project.json file.
+func LoadFidlProject(fidlProjectPath string) (CompiledLibraries, error) {
 	data, err := ioutil.ReadFile(fidlProjectPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read file: %s", err)

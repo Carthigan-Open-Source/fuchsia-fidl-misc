@@ -55,15 +55,15 @@ func (a *Analyzer) fidlcDiagsFromStderr(stderr []byte) (map[state.FileID][]Diagn
 	}
 	fileToDiags := make(map[state.FileID][]Diagnostic)
 	for i := range diags {
-		editorFile, err := a.inputFileToFileID(diags[i].Path)
+		fileID, err := a.inputFileToFileID(diags[i].Path)
 		if err != nil {
 			continue
 		}
-		if _, ok := fileToDiags[editorFile]; !ok {
-			fileToDiags[editorFile] = []Diagnostic{}
+		if _, ok := fileToDiags[fileID]; !ok {
+			fileToDiags[fileID] = []Diagnostic{}
 		}
 		diags[i].Source = Fidlc
-		fileToDiags[editorFile] = append(fileToDiags[editorFile], diags[i])
+		fileToDiags[fileID] = append(fileToDiags[fileID], diags[i])
 	}
 	return fileToDiags, nil
 }
@@ -81,15 +81,15 @@ func (a *Analyzer) runFidlLint(path string) (map[state.FileID][]Diagnostic, erro
 	}
 	fileToDiags := make(map[state.FileID][]Diagnostic)
 	for i := range diags {
-		editorFile, err := a.inputFileToFileID(diags[i].Path)
+		fileID, err := a.inputFileToFileID(diags[i].Path)
 		if err != nil {
 			continue
 		}
-		if _, ok := fileToDiags[editorFile]; !ok {
-			fileToDiags[editorFile] = []Diagnostic{}
+		if _, ok := fileToDiags[fileID]; !ok {
+			fileToDiags[fileID] = []Diagnostic{}
 		}
 		diags[i].Source = FidlLint
-		fileToDiags[editorFile] = append(fileToDiags[editorFile], diags[i])
+		fileToDiags[fileID] = append(fileToDiags[fileID], diags[i])
 	}
 	return fileToDiags, nil
 }

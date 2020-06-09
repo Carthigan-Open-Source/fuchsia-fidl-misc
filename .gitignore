@@ -1,3 +1,6 @@
 node_modules/
 out/
 /language-fidl-*.vsix
+*.pyc
+__pycache__
+

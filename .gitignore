@@ -1,3 +1,6 @@
 *.pyc
 __pycache__
 
+node_modules/
+out/
+/language-fidl-*.vsix

@@ -37,14 +37,35 @@
 			{
 				"title": "FIDL",
 				"properties": {
-					"fidl.format.enable": {
+					"fidl.enableLSP": {
 						"type": "boolean",
-						"default": true,
-						"description": "Enable/disable FIDL formatter."
+						"description": "Enables/disables the FIDL Language Server.",
+						"default": "true"
 					},
-					"fidl.formatTool": {
+					"fidl.fidlProject": {
 						"type": "string",
-						"description": "Specifies the absolute path to the fidl-format tool."
+						"description": "Specifies the absolute path to fidl_project.json, a declarative file of FIDL libraries and their build artifacts.",
+						"default": ""
+					},
+					"fidl.buildRoot": {
+						"type": "string",
+						"description": "Specifies the absolute path to the root directory of the FIDL project. If not set, will be assumed to be the path containing fidl_project.json.",
+						"default": ""
+					},
+					"fidl.tools.compiler": {
+						"type": "string",
+						"description": "Specifies the absolute path to fidlc.",
+						"default": ""
+					},
+					"fidl.tools.linter": {
+						"type": "string",
+						"description": "Specifies the absolute path to the fidl-lint tool.",
+						"default": ""
+					},
+					"fidl.tools.formatter": {
+						"type": "string",
+						"description": "Specifies the absolute path to the fidl-format tool.",
+						"default": ""
 					}
 				}
 			}
@@ -68,22 +89,24 @@
 		"presubmit": "prettier --write tools/generate-syntax.ts"
 	},
 	"devDependencies": {
-		"@types/mocha": "^5.2.6",
-		"@types/node": "^11.13.4",
+		"@types/mocha": "^5.2.7",
+		"@types/node": "^11.15.16",
 		"@types/oniguruma": "^7.0.1",
 		"@types/tmp": "^0.1.0",
-		"@types/vscode": "^1.41.0",
-		"mocha": "^6.1.2",
-		"oniguruma": "^7.0.2",
-		"prettier": "*",
-		"ts-node": "^8.0.3",
-		"tslint": "*",
-		"typescript": "^3.4.3"
+		"@types/vscode": "^1.45.1",
+		"mocha": "^6.2.3",
+		"oniguruma": "^7.2.1",
+		"prettier": "^2.0.5",
+		"ts-node": "^8.10.2",
+		"tslint": "^6.1.2",
+		"typescript": "^3.9.5"
 	},
 	"__metadata": {
 		"id": "0eda5a5d-beca-458d-9855-7994a1f8d22c",
 		"publisherDisplayName": "The Fuchsia Authors",
 		"publisherId": "6b4341fb-1e2c-4a5e-9c1f-1d34016009f5"
 	},
-	"dependencies": {}
+	"dependencies": {
+		"vscode-languageclient": "^6.1.3"
+	}
 }

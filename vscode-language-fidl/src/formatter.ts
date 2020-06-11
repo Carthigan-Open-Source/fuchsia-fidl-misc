@@ -47,7 +47,7 @@ async function showError(e: FormatToolError) {
             // The user did not choose to edit setting.
             return;
         case editSettingLabel:
-            vscode.commands.executeCommand('workbench.action.openSettings', 'fidl.formatTool');
+            vscode.commands.executeCommand('workbench.action.openSettings', 'fidl.tools.formatter');
     }
 }
 

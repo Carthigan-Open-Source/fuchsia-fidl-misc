@@ -163,7 +163,7 @@ function guessFidlFormatPathFromAncestors(): string | null {
  */
 export function getFidlFormatToolPathFromPreferences(): string | null {
     let formatTool: string | undefined | null
-        = vscode.workspace.getConfiguration('fidl').get('formatTool');
+        = vscode.workspace.getConfiguration('fidl').get('tools.formatter');
 
     if (formatTool) {
         try {

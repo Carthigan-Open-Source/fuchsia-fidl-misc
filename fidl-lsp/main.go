@@ -6,8 +6,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/sourcegraph/jsonrpc2"
 
@@ -19,10 +21,8 @@ var (
 	fuchsiaDir      = os.Getenv("FUCHSIA_DIR")
 	outDir          = fuchsiaDir + "/out/default/"
 	fidlProjectPath = outDir + "fidl_project.json"
-	toolsPath       = fuchsiaDir + "/out/default.zircon/tools/"
-	fidlcPath       = toolsPath + "fidlc"
+	toolsPath       = fuchsiaDir + "/out/default/host_x64/"
 	fidlLintPath    = toolsPath + "fidl-lint"
-	fidlFormatPath  = toolsPath + "fidl-format"
 )
 
 type stdrwc struct{}
@@ -55,12 +55,22 @@ func main() {
 	if err != nil {
 		trace.Fatalf("Failed to parse fidl_project.json at `%s`: %s\n", fidlProjectPath, err)
 	}
+
+	// Assume that `fidlc` and `fidl-format` are distributed in the same
+	// platform-specific directory as this server binary, so we can find them in
+	// this directory.
+	ex, err := os.Executable()
+	if err != nil {
+		trace.Fatalf("Failed to get current working directory: %s\n", err)
+	}
+	cwd := filepath.Dir(ex)
+
 	analyzer := analysis.NewAnalyzer(
 		analysis.Config{
 			BuildRootDir:   fuchsiaDir,
-			FidlcPath:      fidlcPath,
+			FidlcPath:      fmt.Sprintf("%s/fidlc", cwd),
+			FidlFormatPath: fmt.Sprintf("%s/fidl-format", cwd),
 			FidlLintPath:   fidlLintPath,
-			FidlFormatPath: fidlFormatPath,
 		},
 		fidlProject,
 	)

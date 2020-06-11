@@ -50,14 +50,14 @@ This list documents LSP features supported by fidl-lsp.
 - [x] [initialize](https://microsoft.github.io/language-server-protocol/specification#initialize)
 - [x] [initialized](https://microsoft.github.io/language-server-protocol/specification#initialized)
 - [x] [shutdown](https://microsoft.github.io/language-server-protocol/specification#shutdown)
-- [ ] [exit](https://microsoft.github.io/language-server-protocol/specification#exit)
+- [x] [exit](https://microsoft.github.io/language-server-protocol/specification#exit)
 - [ ] [$/cancelRequest](https://microsoft.github.io/language-server-protocol/specification#cancelRequest)
 
 ### Workspace
 - [ ] [workspace/workspaceFolders](https://microsoft.github.io/language-server-protocol/specification#workspace_workspaceFolders)
 - [ ] [workspace/didChangeWorkspaceFolders](https://microsoft.github.io/language-server-protocol/specification#workspace_didChangeWorkspaceFolders)
-- [ ] [workspace/didChangeConfiguration](https://microsoft.github.io/language-server-protocol/specification#workspace_didChangeConfiguration)
-- [ ] [workspace/configuration](https://microsoft.github.io/language-server-protocol/specification#workspace_configuration)
+- [x] [workspace/didChangeConfiguration](https://microsoft.github.io/language-server-protocol/specification#workspace_didChangeConfiguration)
+- [x] [workspace/configuration](https://microsoft.github.io/language-server-protocol/specification#workspace_configuration)
 - [ ] [workspace/didChangeWatchedFiles](https://microsoft.github.io/language-server-protocol/specification#workspace_didChangeWatchedFiles)
 - [ ] [workspace/symbol](https://microsoft.github.io/language-server-protocol/specification#workspace_symbol)
 - [ ] [workspace/applyEdit](https://microsoft.github.io/language-server-protocol/specification#workspace_applyEdit)

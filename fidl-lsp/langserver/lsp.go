@@ -31,21 +31,7 @@ type serverCapabilities struct {
 	RenameProvider                   bool                                 `json:"renameProvider,omitempty"`
 	ExecuteCommandProvider           *lsp.ExecuteCommandOptions           `json:"executeCommandProvider,omitempty"`
 	SemanticHighlighting             *lsp.SemanticHighlightingOptions     `json:"semanticHighlighting,omitempty"`
-
-	// XWorkspaceReferencesProvider indicates the server provides support for
-	// xworkspace/references. This is a Sourcegraph extension.
-	XWorkspaceReferencesProvider bool `json:"xworkspaceReferencesProvider,omitempty"`
-
-	// XDefinitionProvider indicates the server provides support for
-	// textDocument/xdefinition. This is a Sourcegraph extension.
-	XDefinitionProvider bool `json:"xdefinitionProvider,omitempty"`
-
-	// XWorkspaceSymbolByProperties indicates the server provides support for
-	// querying symbols by properties with WorkspaceSymbolParams.symbol. This
-	// is a Sourcegraph extension.
-	XWorkspaceSymbolByProperties bool `json:"xworkspaceSymbolByProperties,omitempty"`
-
-	Experimental interface{} `json:"experimental,omitempty"`
+	Experimental                     interface{}                          `json:"experimental,omitempty"`
 }
 
 type initializeResult struct {

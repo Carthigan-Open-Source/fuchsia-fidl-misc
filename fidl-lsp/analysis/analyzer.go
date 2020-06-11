@@ -77,6 +77,13 @@ func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
 		inputFilesFIDL: make(map[state.FileID]string),
 		inputFilesJSON: make(map[fidlcommon.LibraryName]string),
 	}
+	a.ImportCompiledLibraries(compiledLibraries)
+	return a
+}
+
+// ImportCompiledLibraries adds the info for the compiled FIDL libraries in
+// `compiledLibraries` to the Analyzer's set of libraries.
+func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) {
 	for name, lib := range compiledLibraries {
 		libName := fidlcommon.MustReadLibraryName(name)
 		a.libs[libName] = &Library{
@@ -91,7 +98,26 @@ func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
 			a.libs[libName].files[file] = true
 		}
 	}
-	return a
+}
+
+// SetConfig updates the Analyzer's configuration settings.
+// Allows the LSP server to update the Analyzer's configuration settings when
+// the client updates their settings.
+func (a *Analyzer) SetConfig(cfg Config) {
+	// The client sends over all settings at once every time but we want to
+	// ignore ones that are "unset" -- i.e. equal to the empty string.
+	if cfg.BuildRootDir != "" {
+		a.cfg.BuildRootDir = cfg.BuildRootDir
+	}
+	if cfg.FidlcPath != "" {
+		a.cfg.FidlcPath = cfg.FidlcPath
+	}
+	if cfg.FidlLintPath != "" {
+		a.cfg.FidlLintPath = cfg.FidlLintPath
+	}
+	if cfg.FidlFormatPath != "" {
+		a.cfg.FidlFormatPath = cfg.FidlFormatPath
+	}
 }
 
 // Analyze compiles and generates an analysis for the file at `path` in the

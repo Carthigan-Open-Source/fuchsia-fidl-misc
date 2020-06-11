@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	fidlcommon "fidl-lsp/third_party/common"
 	"github.com/sourcegraph/go-lsp"
@@ -166,7 +167,8 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		return initializeResult{Capabilities: h.cfg.serverCapabilities}, nil
 
 	case "initialized":
-		// A notification that the client is ready to receive requests. Ignore
+		// A notification that the client is ready to receive requests.
+		h.requestConfiguration(ctx, conn)
 		return nil, nil
 
 	case "shutdown":
@@ -182,6 +184,18 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		} else {
 			os.Exit(1)
 		}
+		return nil, nil
+
+	case "workspace/didChangeConfiguration":
+		if req.Params == nil {
+			return nil, &jsonrpc2.Error{Code: jsonrpc2.CodeInvalidParams}
+		}
+		var params lsp.DidChangeConfigurationParams
+		if err := json.Unmarshal(*req.Params, &params); err != nil {
+			return nil, err
+		}
+
+		h.handleDidChangeConfiguration(params)
 		return nil, nil
 
 	case "textDocument/didOpen":
@@ -285,6 +299,16 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 		return h.handleReferences(params)
 
 	default:
+		// Notification and requests whose methods start with ‘$/’ are messages
+		// which are protocol implementation dependent and might not be
+		// implementable in all clients or servers.
+		// If a server or client receives notifications starting with ‘$/’ it is
+		// free to ignore the notification
+		//
+		// https://microsoft.github.io/language-server-protocol/specifications/specification-current/#dollarRequests
+		if strings.HasPrefix(req.Method, "$") && req.Notif {
+			return nil, nil
+		}
 		return nil, &jsonrpc2.Error{
 			Code:    jsonrpc2.CodeMethodNotFound,
 			Message: fmt.Sprintf("method not supported: %s", req.Method),

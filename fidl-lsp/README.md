@@ -3,6 +3,30 @@
 `fidl-lsp` is an [LSP](https://microsoft.github.io/language-server-protocol/)
 Language Server for [FIDL](https://fuchsia.dev/fuchsia-src/development/languages/fidl).
 
+## Getting Started
+
+To launch a local test instance of VSCode running the extension:
+
+1. Follow the [Fuchsia: Get Started](https://fuchsia.dev/fuchsia-src/getting_started)
+   guide.
+2. Build fidl-lint: `fx build host_x64/fidl-lint`.
+3. Ensure that you have [Go](https://golang.org/) and [Node.js](https://nodejs.org/)
+   installed.
+4. Fetch prebuilts and compile the language server and VSCode extension by
+   running `build-vscode.sh`.
+5. Open the `fidl-misc/vscode-language-fidl/` directory in VSCode, and run the
+   `Launch Extension` task.
+
+If you want to use local versions of fidlc and fidl-format instead of the latest
+SDK versions, you can edit the extension settings in VSCode. (You may need to
+reload the editor for the settings to take effect.)
+
+## Testing
+
+To run tests: `go test -p 1 ./...`
+The `-p` flag specifies that we don't want tests run in parallel, as some of
+them write to and read from the filesystem and can collide.
+
 ## Architecture
 
 The general flow of control in the language server goes like this:

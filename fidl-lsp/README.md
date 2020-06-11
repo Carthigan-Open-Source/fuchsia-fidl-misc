@@ -9,12 +9,13 @@ To launch a local test instance of VSCode running the extension:
 
 1. Follow the [Fuchsia: Get Started](https://fuchsia.dev/fuchsia-src/getting_started)
    guide.
-2. Build fidl-lint: `fx build host_x64/fidl-lint`.
-3. Ensure that you have [Go](https://golang.org/) and [Node.js](https://nodejs.org/)
+2. Run `fx gen` to make sure `fidl_project.json` exists.
+3. Build fidl-lint: `fx build host_x64/fidl-lint`.
+4. Ensure that you have [Go](https://golang.org/) and [Node.js](https://nodejs.org/)
    installed.
-4. Fetch prebuilts and compile the language server and VSCode extension by
+5. Fetch prebuilts and compile the language server and VSCode extension by
    running `build-vscode.sh`.
-5. Open the `fidl-misc/vscode-language-fidl/` directory in VSCode, and run the
+6. Open the `fidl-misc/vscode-language-fidl/` directory in VSCode, and run the
    `Launch Extension` task.
 
 If you want to use local versions of fidlc and fidl-format instead of the latest
@@ -41,14 +42,18 @@ The general flow of control in the language server goes like this:
 
 ### `langserver` package
 
-This package includes the core logic of the language server. It deals with LSP specific boilerplate, JSON-RPC messages, etc. It includes the `LangHandler`
+This package includes the core logic of the language server. It deals with LSP
+specific boilerplate, JSON-RPC messages, etc. It includes the `LangHandler`
 type, which handles LSP requests, sends reponses and notifications to the
-client, and dispatches changes to the state manager or requests for analyses to the `Analyzer`.
+client, and dispatches changes to the state manager or requests for analyses to
+the `Analyzer`.
 
 ### `state` package
 
-The language server's state management is in the `state` package. Currently this is just an in memory file system (mapping of editor file names to file text).
-This could be wrapped in e.g. an `RWLock` to enable concurrent handling of LSP requests and notifications.
+The language server's state management is in the `state` package. Currently this
+is just an in memory file system (mapping of editor file names to file text).
+This could be wrapped in e.g. an `RWLock` to enable concurrent handling of LSP
+requests and notifications.
 
 ### `analysis` package
 
@@ -57,14 +62,17 @@ to compile FIDL and analyze the JSON IR.
 
 Includes the `Analyzer` type, which maintains a set of compiled FIDL `Library`s
 and their constituent files, dependencies, and build artifacts. Main entry point
-is `Analyzer.Analyze()`, which is called every time a file is changed on the client. `Analyze` recompiles the relevant FIDL library for that file and imports  the JSON IR.
+is `Analyzer.Analyze()`, which is called every time a file is changed on the
+client. `Analyze` recompiles the relevant FIDL library for that file and imports
+the JSON IR.
 
 The `Analyzer` compiles FIDL libraries by invoking `fidlc` in a separate
 process, gets diagnostics from `fidlc` and `fidl-lint`, and uses `fidl-format`
 for formatting. It locates dependencies using a `fidl_project.json` file, the
-path to which will be configurable in the LSP client extension. `fidl_project.json` declares all FIDL libraries the language server should be aware
-of, the paths to their constituent files, the path to their JSON IR,
-and their dependencies (by library name).
+path to which will be configurable in the LSP client extension. `fidl_project.json`
+declares all FIDL libraries the language server should be aware of, the paths to
+their constituent files, the path to their JSON IR, and their dependencies (by
+library name).
 
 ## Supported LSP features
 

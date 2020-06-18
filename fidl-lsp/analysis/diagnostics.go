@@ -14,12 +14,14 @@ import (
 	"fidl-lsp/state"
 )
 
-// DiagnosticsOnLibrary retrieves the cached diagnostics for `lib`.
-func (a *Analyzer) DiagnosticsOnLibrary(lib fidlcommon.LibraryName) (map[state.FileID][]Diagnostic, error) {
-	if _, ok := a.libs[lib]; !ok {
-		return nil, fmt.Errorf("could not find library `%s`", lib)
+// DiagnosticsOnLibrary retrieves the cached diagnostics for the library with
+// name `libName` including the file `path`.
+func (a *Analyzer) DiagnosticsOnLibrary(libName fidlcommon.LibraryName, path state.FileID) (map[state.FileID][]Diagnostic, error) {
+	lib, ok := a.getLibraryWithFile(libName, path)
+	if !ok {
+		return nil, fmt.Errorf("could not find library `%s`", libName)
 	}
-	return a.libs[lib].diags, nil
+	return lib.diags, nil
 }
 
 type fidlLintSuggestion struct {

@@ -33,6 +33,7 @@ type Config struct {
 // exists (`json`), its deserialized JSON IR (`ir`), and any diagnostics on it.
 // `deps` and `files` are treated as sets.
 type Library struct {
+	name fidlcommon.LibraryName
 	deps map[fidlcommon.LibraryName]bool
 	// This library's constituent files in the form of absolute paths
 	files   map[string]bool
@@ -56,7 +57,7 @@ type Analyzer struct {
 	// A map from library name (string), like "zx", to a set of data about that
 	// library: the FIDL files it includes, its JSON IR, its dependencies, its
 	// JSON IR, and diagnostics returned on it from fidlc and fidl-lint.
-	libs map[fidlcommon.LibraryName]*Library
+	libs []*Library
 
 	// A map from open files to their corresponding tmp file used by the
 	// Analyzer as an input file for fidlc, fidl-lint, fidl-format, etc.
@@ -73,7 +74,7 @@ type Analyzer struct {
 func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
 	a := &Analyzer{
 		cfg:            cfg,
-		libs:           make(map[fidlcommon.LibraryName]*Library),
+		libs:           []*Library{},
 		inputFilesFIDL: make(map[state.FileID]string),
 		inputFilesJSON: make(map[fidlcommon.LibraryName]string),
 	}
@@ -84,19 +85,25 @@ func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
 // ImportCompiledLibraries adds the info for the compiled FIDL libraries in
 // `compiledLibraries` to the Analyzer's set of libraries.
 func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) {
-	for name, lib := range compiledLibraries {
-		libName := fidlcommon.MustReadLibraryName(name)
-		a.libs[libName] = &Library{
-			deps:  make(map[fidlcommon.LibraryName]bool, len(lib.Deps)),
-			files: make(map[string]bool, len(lib.Files)),
-			json:  lib.JSON,
+	for _, compiledLib := range compiledLibraries {
+		name, err := fidlcommon.ReadLibraryName(compiledLib.Name)
+		if err != nil {
+			log.Printf("could not import compiled library `%s`\n", compiledLib.Name)
+			continue
 		}
-		for _, dep := range lib.Deps {
-			a.libs[libName].deps[fidlcommon.MustReadLibraryName(dep)] = true
+		lib := &Library{
+			name:  name,
+			deps:  make(map[fidlcommon.LibraryName]bool, len(compiledLib.Deps)),
+			files: make(map[string]bool, len(compiledLib.Files)),
+			json:  compiledLib.JSON,
 		}
-		for _, file := range lib.Files {
-			a.libs[libName].files[file] = true
+		for _, dep := range compiledLib.Deps {
+			lib.deps[fidlcommon.MustReadLibraryName(dep)] = true
 		}
+		for _, file := range compiledLib.Files {
+			lib.files[file] = true
+		}
+		a.libs = append(a.libs, lib)
 	}
 }
 
@@ -120,6 +127,60 @@ func (a *Analyzer) SetConfig(cfg Config) {
 	}
 }
 
+// getLibrary looks up the library with `name` in a.libs. It does this with an
+// imperfect "heuristic" -- return the first library with a matching name --
+// imperfect because FIDL library names are not required to be unique. This
+// method essentially assumes that they are unique.
+//
+// Ideally, everywhere getLibrary is called should instead use the
+// (*Analyzer).getLibraryWithFile method, since this is guaranteed to be unique.
+// Calls to getLibrary should include a comment explaining why it's necessary.
+func (a *Analyzer) getLibrary(name fidlcommon.LibraryName) (*Library, bool) {
+	for _, lib := range a.libs {
+		if lib.name == name {
+			return lib, true
+		}
+	}
+	return nil, false
+}
+
+// getLibraryWithFile looks for a library in a.libs whose name matches `name`
+// and which contains a file with the path specified.
+//
+// This allows a more precise search than getLibrary, since library name + file
+// path together is guaranteed to be unique (a file only belongs to one FIDL
+// library).
+func (a *Analyzer) getLibraryWithFile(name fidlcommon.LibraryName, path state.FileID) (*Library, bool) {
+	// If there is a corresponding temporary input file used by the Analyzer,
+	// use that to lookup the library in a.libs.
+	inputFilePath, hadTmpFile := a.inputFilesFIDL[path]
+
+	// Also, try to convert the file to an absolute filepath.
+	// The Analyzer stores filepaths for the last analysis of the library, so if
+	// files have been changed and are now stored as temporary input file, there
+	// could be a mix of tmp files and absolute filepaths.
+	// We check for both.
+	absPath, err := state.FileIDToPath(path)
+
+	// If we can't find either a temporary file path to lookup, or the absolute
+	// file path, we fall back to using the getLibrary method, which doesn't
+	// parameterize on a file path.
+	if err != nil && !hadTmpFile {
+		return a.getLibrary(name)
+	}
+
+	for _, lib := range a.libs {
+		if lib.name == name {
+			for libFile := range lib.files {
+				if libFile == inputFilePath || libFile == absPath {
+					return lib, true
+				}
+			}
+		}
+	}
+	return nil, false
+}
+
 // Analyze compiles and generates an analysis for the file at `path` in the
 // FileSystem. This currently includes compiling the library the file belongs to
 // and obtaining diagnostics on it.
@@ -137,15 +198,26 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.FileID) error {
 		return fmt.Errorf("could not find file `%s`", path)
 	}
 	if libName, err := state.LibraryOfFile(file); err == nil {
-		if _, ok := a.libs[libName]; !ok {
-			a.libs[libName] = &Library{
-				deps:  make(map[fidlcommon.LibraryName]bool),
-				files: make(map[string]bool),
-				diags: make(map[state.FileID][]Diagnostic),
+		// If this file is not already part of a library, either add it to its
+		// existing library or, if its library does not exist yet, create a new
+		// one.
+		var lib *Library
+		lib, ok := a.getLibraryWithFile(libName, path)
+		if !ok {
+			// We don't use getLibraryWithFile here because we have not yet added `file`
+			// to its library.
+			lib, ok = a.getLibrary(libName)
+			if !ok {
+				lib = &Library{
+					name:  libName,
+					deps:  make(map[fidlcommon.LibraryName]bool),
+					files: make(map[string]bool),
+					diags: make(map[state.FileID][]Diagnostic),
+				}
+				a.libs = append(a.libs, lib)
 			}
 		}
 
-		lib := a.libs[libName]
 		// If the file currently being edited was already part of lib.files,
 		// delete that and replace it with the temporary/edited version.
 		if absPath, err := state.FileIDToPath(path); err != nil {
@@ -169,7 +241,7 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.FileID) error {
 		return fmt.Errorf("error on analysis: %s", err)
 	}
 
-	a.libs[compileResult.lib].diags = compileResult.diags
+	compileResult.lib.diags = compileResult.diags
 	return nil
 }
 
@@ -179,13 +251,13 @@ func (a *Analyzer) Cleanup() {
 	for _, path := range a.inputFilesFIDL {
 		err := os.Remove(path)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			log.Print(err)
 		}
 	}
 	for _, path := range a.inputFilesJSON {
 		err := os.Remove(path)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+			log.Print(err)
 		}
 	}
 }

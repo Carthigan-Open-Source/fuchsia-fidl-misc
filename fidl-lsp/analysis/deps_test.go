@@ -22,6 +22,7 @@ func indexOf(slice []string, elem string) int {
 
 func TestFindDepsNoDeps(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(analysis.Config{}, analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"file.fidl",
@@ -42,14 +43,17 @@ func TestFindDepsDirectImports(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(
 		analysis.Config{},
 		analysis.CompiledLibraries{
-			"fuchsia.import1": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import1",
 				Files: []string{"import1.fidl"},
 			},
-			"fuchsia.import2": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import2",
 				Files: []string{"import2.fidl"},
 			},
 		},
 	)
+	defer analyzer.Cleanup()
 
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -88,22 +92,27 @@ func TestFindDepsIndirectImports(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(
 		analysis.Config{},
 		analysis.CompiledLibraries{
-			"fuchsia.import1": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import1",
 				Files: []string{"import1.fidl"},
 				Deps:  []string{"fuchsia.import2", "fuchsia.import3"},
 			},
-			"fuchsia.import2": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import2",
 				Files: []string{"import2.fidl"},
 				Deps:  []string{"fuchsia.import4"},
 			},
-			"fuchsia.import3": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import3",
 				Files: []string{"import3.fidl"},
 			},
-			"fuchsia.import4": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import4",
 				Files: []string{"import4.fidl"},
 			},
 		},
 	)
+	defer analyzer.Cleanup()
 
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -146,22 +155,27 @@ func TestFindDepsMultiFileLibraries(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(
 		analysis.Config{},
 		analysis.CompiledLibraries{
-			"fuchsia.import1": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import1",
 				Files: []string{"import1_1.fidl", "import1_2.fidl"},
 				Deps:  []string{"fuchsia.import3", "fuchsia.import4"},
 			},
-			"fuchsia.import2": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import2",
 				Files: []string{"import2_1.fidl", "import2_2.fidl"},
 				Deps:  []string{"fuchsia.import4"},
 			},
-			"fuchsia.import3": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import3",
 				Files: []string{"import3.fidl"},
 			},
-			"fuchsia.import4": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.import4",
 				Files: []string{"import4_1.fidl", "import4_2.fidl", "import4_3.fidl"},
 			},
 		},
 	)
+	defer analyzer.Cleanup()
 
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -206,6 +220,7 @@ using fuchsia.import2; // depends on import 4
 
 func TestFindDepsNoLibraryInFile(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(analysis.Config{}, analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"test1.fidl",
@@ -220,6 +235,7 @@ func TestFindDepsNoLibraryInFile(t *testing.T) {
 
 func TestFindDepsImportNotInFidlProject(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(analysis.Config{}, analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"foo.fidl",
@@ -239,16 +255,19 @@ func TestFindDepsImportCycle(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(
 		analysis.Config{},
 		analysis.CompiledLibraries{
-			"fuchsia.foo": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.foo",
 				Files: []string{"foo.fidl"},
 				Deps:  []string{"fuchsia.bar"},
 			},
-			"fuchsia.bar": analysis.CompiledLibrary{
+			{
+				Name:  "fuchsia.bar",
 				Files: []string{"bar.fidl"},
 				Deps:  []string{"fuchsia.foo"},
 			},
 		},
 	)
+	defer analyzer.Cleanup()
 
 	fs := state.NewFileSystem()
 	fs.NewFile(

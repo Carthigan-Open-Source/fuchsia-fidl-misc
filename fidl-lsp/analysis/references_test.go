@@ -11,20 +11,31 @@ import (
 	"fidl-lsp/state"
 )
 
+type TestFile struct {
+	name state.FileID
+	text string
+}
+
 func TestReferencesToSymbol(t *testing.T) {
 	cases := []struct {
 		name    string
-		files   map[state.FileID]string
+		files   []TestFile
 		symbol  state.Symbol
 		expRefs []state.Location
 	}{
 		{
 			name: "Reference to library declaration",
-			files: map[state.FileID]string{
-				"test.fidl": `library fuchsia.test;`,
-				"other.fidl": `
+			files: []TestFile{
+				{
+					"test.fidl",
+					`library fuchsia.test;`,
+				},
+				{
+					"other.fidl",
+					`
 library other;
 using fuchsia.test;`,
+				},
 			},
 			symbol: state.Symbol{
 				Name: "fuchsia.test",
@@ -48,11 +59,17 @@ using fuchsia.test;`,
 		},
 		{
 			name: "Reference to library import",
-			files: map[state.FileID]string{
-				"test.fidl": `library fuchsia.test;`,
-				"other.fidl": `
+			files: []TestFile{
+				{
+					"test.fidl",
+					`library fuchsia.test;`,
+				},
+				{
+					"other.fidl",
+					`
 library other;
 using fuchsia.test;`,
+				},
 			},
 			symbol: state.Symbol{
 				Name: "fuchsia.test",
@@ -76,8 +93,9 @@ using fuchsia.test;`,
 		},
 		{
 			name: "Reference to symbol in same file",
-			files: map[state.FileID]string{
-				"test.fidl": `
+			files: []TestFile{{
+				"test.fidl",
+				`
 library test;
 
 struct Foo {};
@@ -87,7 +105,7 @@ protocol Bar {
 //             ~~~
 };
 `,
-			},
+			}},
 			symbol: state.Symbol{
 				Name: "Foo",
 				Location: state.Location{
@@ -110,13 +128,18 @@ protocol Bar {
 		},
 		{
 			name: "Reference to symbol in other file in same library",
-			files: map[state.FileID]string{
-				"test1.fidl": `
+			files: []TestFile{
+				{
+					"test1.fidl",
+					`
 library test;
 
 struct Foo {};
 `,
-				"test2.fidl": `
+				},
+				{
+					"test2.fidl",
+					`
 library test;
 
 protocol Bar {
@@ -124,6 +147,7 @@ protocol Bar {
 //             ~~~
 };
 `,
+				},
 			},
 			symbol: state.Symbol{
 				Name: "Foo",
@@ -147,13 +171,18 @@ protocol Bar {
 		},
 		{
 			name: "References to symbol in other library",
-			files: map[state.FileID]string{
-				"imported.fidl": `
+			files: []TestFile{
+				{
+					"imported.fidl",
+					`
 library fuchsia.imported;
 
 struct Foo {};
 `,
-				"test.fidl": `
+				},
+				{
+					"test.fidl",
+					`
 library test;
 using fuchsia.imported;
 
@@ -162,6 +191,7 @@ protocol Bar {
 //                              ~~~
 };
 `,
+				},
 			},
 			symbol: state.Symbol{
 				Name: "Foo",
@@ -185,13 +215,14 @@ protocol Bar {
 		},
 		{
 			name: "No references to symbol",
-			files: map[state.FileID]string{
-				"test.fidl": `
+			files: []TestFile{{
+				"test.fidl",
+				`
 library test;
 
 struct Foo {};
 `,
-			},
+			}},
 			symbol: state.Symbol{
 				Name: "Foo",
 				Location: state.Location{
@@ -206,13 +237,19 @@ struct Foo {};
 		},
 		{
 			name: "References to type alias",
-			files: map[state.FileID]string{
-				"zx.fidl": `
+			files: []TestFile{
+				{
+					"zx.fidl",
+					`
 library zx;
 
 using status = int32;
 `,
-				"test.fidl": `
+				},
+				{
+
+					"test.fidl",
+					`
 library test;
 using zx;
 
@@ -221,6 +258,7 @@ protocol Foo {
 //                         ~~~~~~
 };
 `,
+				},
 			},
 			symbol: state.Symbol{
 				Name: "status",
@@ -244,8 +282,9 @@ protocol Foo {
 		},
 		{
 			name: "References in type parameters",
-			files: map[state.FileID]string{
-				"test.fidl": `
+			files: []TestFile{{
+				"test.fidl",
+				`
 library test;
 
 table Foo {};
@@ -255,7 +294,7 @@ protocol Bar {
 //                     ~~~~~
 };
 `,
-			},
+			}},
 			symbol: state.Symbol{
 				Name: "Foo",
 				Location: state.Location{
@@ -280,12 +319,13 @@ protocol Bar {
 
 	for _, ex := range cases {
 		analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+		defer analyzer.Cleanup()
 		fs := state.NewFileSystem()
-		for file, text := range ex.files {
-			fs.NewFile(file, text)
+		for _, file := range ex.files {
+			fs.NewFile(file.name, file.text)
 		}
-		for file := range ex.files {
-			if err := analyzer.Analyze(fs, file); err != nil {
+		for _, file := range ex.files {
+			if err := analyzer.Analyze(fs, file.name); err != nil {
 				t.Fatalf("case `%s`: failed to analyze file `%s`: %s", ex.name, file, err)
 			}
 		}

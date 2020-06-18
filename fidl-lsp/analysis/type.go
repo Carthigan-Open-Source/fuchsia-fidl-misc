@@ -20,7 +20,11 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 	// If `sym` is a library name, return a `library`-kinded TypeInfo.
 	libName, err := fidlcommon.ReadLibraryName(sym.Name)
 	if err == nil {
-		if _, isLib := a.libs[libName]; isLib {
+		// TODO: We could use getLibraryWithFile here, but it would be more
+		// complicated: if this library name is a declaration, we should pass it
+		// the file the symbol is in; but if it's a library import, we should
+		// pass it a file of that imported library.
+		if _, isLib := a.getLibrary(libName); isLib {
 			return Type{
 				IsLib: true,
 			}, nil
@@ -37,9 +41,25 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 		)
 	}
 
-	symInfo, err := a.lookupSymbolInfo(name)
-	if err != nil {
-		return Type{}, fmt.Errorf("could not find type of symbol `%s`: %s", name.FullyQualifiedName(), err)
+	var symInfo *symbolInfo
+	if name.lib != nil {
+		symInfo, err = a.lookupSymbolInfoInLibrary(name.name, name.lib)
+		if err != nil {
+			return Type{}, fmt.Errorf(
+				"could not find type of symbol `%s`: %s",
+				name.name.FullyQualifiedName(),
+				err,
+			)
+		}
+	} else {
+		symInfo, err = a.lookupSymbolInfo(name.name)
+		if err != nil {
+			return Type{}, fmt.Errorf(
+				"could not find type of symbol `%s`: %s",
+				name.name.FullyQualifiedName(),
+				err,
+			)
+		}
 	}
 
 	// Resolve identifier type, if necessary.
@@ -60,7 +80,7 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 			return Type{}, fmt.Errorf(
 				"could not find identifier type `%s` of symbol `%s`: %s",
 				typeName.FullyQualifiedName(),
-				name.FullyQualifiedName(),
+				name.name.FullyQualifiedName(),
 				err,
 			)
 		}
@@ -91,7 +111,7 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 			return Type{}, fmt.Errorf(
 				"could not find identifier type `%s` of symbol `%s`: %s",
 				typeName.FullyQualifiedName(),
-				name.FullyQualifiedName(),
+				name.name.FullyQualifiedName(),
 				err,
 			)
 		}

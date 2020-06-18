@@ -27,8 +27,12 @@ func (a *Analyzer) ReferencesToSymbol(fs *state.FileSystem, sym state.Symbol) ([
 	// declarations).
 	libName, err := fidlcommon.ReadLibraryName(sym.Name)
 	if err == nil {
-		if _, isLib := a.libs[libName]; isLib {
-			return a.importsOfLibrary(fs, libName), nil
+		// TODO: We could use getLibraryWithFile here, but it would be more
+		// complicated: if this library name is a declaration, we should pass it
+		// the file the symbol is in; but if it's a library import, we should
+		// pass it a file of that imported library.
+		if lib, isLib := a.getLibrary(libName); isLib {
+			return a.importsOfLibrary(fs, lib.name), nil
 		}
 	}
 
@@ -44,23 +48,27 @@ func (a *Analyzer) ReferencesToSymbol(fs *state.FileSystem, sym state.Symbol) ([
 
 	// Search for references to `name` in all the libraries that import `name`'s
 	// library, as well as its own library.
-	libs := a.librariesThatImport(name.LibraryName())
-	libs = append(libs, name.LibraryName())
+	libs := a.librariesThatImport(name.name.LibraryName())
+	selfLibrary, ok := a.getLibraryWithFile(name.name.LibraryName(), sym.Location.FileID)
+	if !ok {
+		return nil, fmt.Errorf("could not find library of symbol `%s`", sym.Name)
+	}
+	libs = append(libs, selfLibrary)
 	refs := []state.Location{}
 
 	for _, lib := range libs {
-		if a.libs[lib].ir == nil {
-			if err := a.importLibrary(a.libs[lib].json); err != nil {
+		if lib.ir == nil {
+			if err := a.compileLibrary(lib); err != nil {
 				return nil, fmt.Errorf(
 					"error importing library `%s`: %s",
-					name.LibraryName().FullyQualifiedName(),
+					name.name.LibraryName().FullyQualifiedName(),
 					err,
 				)
 			}
 		}
 
-		for _, si := range a.libs[lib].symbols {
-			if a.typeReferencesName(si.typeInfo, name) {
+		for _, si := range lib.symbols {
+			if a.typeReferencesName(si.typeInfo, name.name) {
 				refs = append(refs, si.definition)
 			}
 		}
@@ -78,12 +86,12 @@ func (a *Analyzer) importsOfLibrary(fs *state.FileSystem, importedLib fidlcommon
 	return locs
 }
 
-func (a *Analyzer) librariesThatImport(library fidlcommon.LibraryName) []fidlcommon.LibraryName {
-	libs := []fidlcommon.LibraryName{}
-	for name, lib := range a.libs {
+func (a *Analyzer) librariesThatImport(name fidlcommon.LibraryName) []*Library {
+	libs := []*Library{}
+	for _, lib := range a.libs {
 		for dep := range lib.deps {
-			if dep == library {
-				libs = append(libs, name)
+			if dep == name {
+				libs = append(libs, lib)
 				break
 			}
 		}
@@ -91,9 +99,9 @@ func (a *Analyzer) librariesThatImport(library fidlcommon.LibraryName) []fidlcom
 	return libs
 }
 
-func (a *Analyzer) importsOfLibraryInLibrary(fs *state.FileSystem, importedLib fidlcommon.LibraryName, library fidlcommon.LibraryName) []state.Location {
+func (a *Analyzer) importsOfLibraryInLibrary(fs *state.FileSystem, importedLib fidlcommon.LibraryName, library *Library) []state.Location {
 	files := []state.FileID{}
-	for file := range a.libs[library].files {
+	for file := range library.files {
 		// These files are all absolute paths, but some are to temporary input
 		// files used by the Analyzer. For these, we want to convert the path
 		// to the document URI the editor knows about.

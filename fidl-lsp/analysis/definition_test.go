@@ -31,6 +31,7 @@ func defaultConfig() analysis.Config {
 
 func TestDefinitionOfLibrary(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"file.fidl",
@@ -71,6 +72,7 @@ func TestDefinitionOfLibrary(t *testing.T) {
 
 func TestDefinitionOfLibraryMultipleFiles(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"file1.fidl",
@@ -136,6 +138,7 @@ func TestDefinitionOfLibraryMultipleFiles(t *testing.T) {
 
 func TestDefinitionOfLibraryImport(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"import.fidl",
@@ -192,6 +195,7 @@ const uint8 BAR = fuchsia.import.FOO;
 
 func TestDefinitionOfFullyQualifiedSymbol(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"import.fidl",
@@ -250,6 +254,7 @@ protocol Baz {
 
 func TestDefinitionOfLocalSymbol(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"test.fidl",
@@ -298,6 +303,7 @@ protocol Baz {
 
 func TestDefinitionOfSymbolInSameLibraryDifferentFile(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"test1.fidl",
@@ -353,8 +359,85 @@ protocol Baz {
 	}
 }
 
+func TestTwoLibrariesWithSameName(t *testing.T) {
+	analyzer := analysis.NewAnalyzer(
+		defaultConfig(),
+		// Two distinct libraries with the same name
+		analysis.CompiledLibraries{
+			{
+				Name:  "fuchsia.test",
+				Files: []string{"test1.fidl"},
+			},
+			{
+				Name:  "fuchsia.test",
+				Files: []string{"test2.fidl"},
+			},
+		},
+	)
+	defer analyzer.Cleanup()
+
+	fs := state.NewFileSystem()
+	fs.NewFile(
+		"test1.fidl",
+		`
+library fuchsia.test;
+
+struct Foo {};
+union Bar {
+    1: Foo foo;
+};
+`,
+	)
+	fs.NewFile(
+		"test2.fidl",
+		`
+library fuchsia.test;
+
+struct Foo {};
+union Bar {
+    1: Foo foo;
+};
+`,
+	)
+	if err := analyzer.Analyze(fs, "test1.fidl"); err != nil {
+		t.Fatalf("failed to analyze file: %s", err)
+	}
+	if err := analyzer.Analyze(fs, "test2.fidl"); err != nil {
+		t.Fatalf("failed to analyze file: %s", err)
+	}
+
+	locs, err := analyzer.DefinitionOfSymbol(fs, state.Symbol{
+		Name: "Foo",
+		Location: state.Location{
+			FileID: state.FileID("test1.fidl"),
+			Range: state.Range{
+				Start: state.Position{Line: 5, Character: 7},
+				End:   state.Position{Line: 5, Character: 10},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("error getting definition of symbol: %s", err)
+	}
+
+	expLoc := state.Location{
+		FileID: state.FileID("test1.fidl"),
+		Range: state.Range{
+			Start: state.Position{Line: 3, Character: 7},
+			End:   state.Position{Line: 3, Character: 10},
+		},
+	}
+	if len(locs) != 1 {
+		t.Fatalf("expected 1 definition location")
+	}
+	if locs[0] != expLoc {
+		t.Errorf("unexpected definition of symbol: expected %v, got %v", expLoc, locs[0])
+	}
+}
+
 func TestDefinitionOfReservedKeyword(t *testing.T) {
 	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
 		"test.fidl",

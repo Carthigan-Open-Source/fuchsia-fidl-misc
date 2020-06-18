@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"log"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -19,7 +20,7 @@ import (
 )
 
 type compileResult struct {
-	lib   fidlcommon.LibraryName
+	lib   *Library
 	diags map[state.FileID][]Diagnostic
 }
 
@@ -52,7 +53,7 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.FileID) (compileResu
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err == nil {
 		// If fidlc compiled successfully, update a.libs with the compiled JSON IR
-		if err := a.importLibrary(jsonPath); err != nil {
+		if err := a.importLibraryWithFile(jsonPath, path); err != nil {
 			return compileResult{}, fmt.Errorf("error on adding compiled JSON: %s", err)
 		}
 	} else {
@@ -65,10 +66,15 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.FileID) (compileResu
 	}
 
 	diags := make(map[state.FileID][]Diagnostic)
-	for fileName := range a.libs[libraryName].files {
-		fileID, err := a.inputFileToFileID(fileName)
-		if err == nil {
-			diags[fileID] = []Diagnostic{}
+	lib, ok := a.getLibraryWithFile(libraryName, path)
+	if !ok {
+		log.Printf("could not find library `%s` with file `%s`\n", libraryName.FullyQualifiedName(), path)
+	} else {
+		for fileName := range lib.files {
+			fileID, err := a.inputFileToFileID(fileName)
+			if err == nil {
+				diags[fileID] = []Diagnostic{}
+			}
 		}
 	}
 	if errorsAndWarnings, err := a.fidlcDiagsFromStderr(stderr.Bytes()); err == nil {
@@ -89,35 +95,61 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.FileID) (compileResu
 	}
 
 	return compileResult{
-		lib:   libraryName,
+		lib:   lib,
 		diags: diags,
 	}, nil
 }
 
-// Read in the JSON IR at absolute filepath `jsonPath`.
-func (a *Analyzer) importLibrary(jsonPath string) error {
+// compileLibrary essentially does the same thing as importLibrary but for a
+// library that is already stored in a.libs, but the JSON IR for which has not
+// been imported.
+func (a *Analyzer) compileLibrary(lib *Library) error {
+	data, err := ioutil.ReadFile(lib.json)
+	if err != nil {
+		return err
+	}
+	var jsonIR FidlLibrary
+	if err := json.Unmarshal(data, &jsonIR); err != nil {
+		return err
+	}
+	lib.ir = &jsonIR
+
+	// Construct symbol map from JSON IR for the file's library
+	symbols, err := a.genSymbolMap(jsonIR)
+	if err != nil {
+		return fmt.Errorf("unable to generate symbol map from library %s: %s", jsonIR.Name, err)
+	}
+	lib.symbols = symbols
+
+	return nil
+}
+
+// importLibrary reads in the JSON IR at absolute filepath `jsonPath`.
+func (a *Analyzer) importLibraryWithFile(jsonPath string, path state.FileID) error {
 	data, err := ioutil.ReadFile(jsonPath)
 	if err != nil {
 		return err
 	}
-	var lib FidlLibrary
-	if err := json.Unmarshal(data, &lib); err != nil {
+	var jsonIR FidlLibrary
+	if err := json.Unmarshal(data, &jsonIR); err != nil {
 		return err
 	}
 	// TODO: import more things? files + deps?
-	libName := fidlcommon.MustReadLibraryName(lib.Name)
-	if _, ok := a.libs[libName]; !ok {
-		a.libs[libName] = &Library{}
+	libName := fidlcommon.MustReadLibraryName(jsonIR.Name)
+	lib, ok := a.getLibraryWithFile(libName, path)
+	if !ok {
+		lib = &Library{}
+		a.libs = append(a.libs, lib)
 	}
-	a.libs[libName].ir = &lib
-	a.libs[libName].json = jsonPath
+	lib.ir = &jsonIR
+	lib.json = jsonPath
 
 	// Construct symbol map from JSON IR for the file's library
-	symbols, err := a.genSymbolMap(lib)
+	symbols, err := a.genSymbolMap(jsonIR)
 	if err != nil {
-		return fmt.Errorf("unable to generate symbol map from library %s: %s", lib.Name, err)
+		return fmt.Errorf("unable to generate symbol map from library %s: %s", jsonIR.Name, err)
 	}
-	a.libs[libName].symbols = symbols
+	lib.symbols = symbols
 
 	return nil
 }

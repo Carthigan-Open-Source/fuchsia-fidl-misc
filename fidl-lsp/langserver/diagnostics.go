@@ -42,7 +42,7 @@ func (h *LangHandler) getDiagnosticsForLibraryWithFile(uri lsp.DocumentURI) (map
 		return nil, fmt.Errorf("could not find library name of file `%s`: %s", uri, err)
 	}
 
-	diags, err := h.analyzer.DiagnosticsOnLibrary(fidlcommon.LibraryName(libraryName))
+	diags, err := h.analyzer.DiagnosticsOnLibrary(fidlcommon.LibraryName(libraryName), state.FileID(uri))
 	if err != nil {
 		return nil, fmt.Errorf("error getting diagnostics: %s", err)
 	}

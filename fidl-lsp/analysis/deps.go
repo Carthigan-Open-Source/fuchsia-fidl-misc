@@ -19,12 +19,13 @@ import (
 // This is a file that declares all the FIDL libraries the language server
 // should be aware of, and includes information on how to build them and find
 // their compiled JSON IR.
-type CompiledLibraries map[string]CompiledLibrary
+type CompiledLibraries []CompiledLibrary
 
 // CompiledLibrary represents the build information for a single FIDL library,
-// including its constituent files, its dependencies, and the absolute filepath
-// to its compiled JSON IR.
+// including its name, its constituent files, its dependencies, and the absolute
+// filepath to its compiled JSON IR.
 type CompiledLibrary struct {
+	Name  string
 	Files []string
 	Deps  []string
 	JSON  string
@@ -92,7 +93,11 @@ func (a *Analyzer) FindDeps(fs *state.FileSystem, path state.FileID) ([]string, 
 
 		// Find the library's files and dependencies.
 		var info libraryInfo
-		if lib, ok := a.libs[libName]; ok {
+		// We don't call getLibraryWithFile here because these libraries are
+		// found either by searching for regex patterns of library imports, or
+		// by looking in a library's dependencies, which are only stored as bare
+		// library names.
+		if lib, ok := a.getLibrary(libName); ok {
 			// Add the library's files to info.files
 			for file := range lib.files {
 				// Unless that file is a duplicate of one that is open

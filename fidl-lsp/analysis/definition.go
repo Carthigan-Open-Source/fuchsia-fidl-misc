@@ -41,8 +41,12 @@ func (a *Analyzer) DefinitionOfSymbol(fs *state.FileSystem, sym state.Symbol) ([
 	// the library (specifically, pointing at their `library` declarations).
 	libName, err := fidlcommon.ReadLibraryName(sym.Name)
 	if err == nil {
-		if _, isLib := a.libs[libName]; isLib {
-			return a.declarationsOfLibrary(fs, libName), nil
+		// TODO: We could use getLibraryWithFile here, but it would be more
+		// complicated: if this library name is a declaration, we should pass it
+		// the file the symbol is in; but if it's a library import, we should
+		// pass it a file of that imported library.
+		if lib, isLib := a.getLibrary(libName); isLib {
+			return a.declarationsOfLibrary(fs, lib), nil
 		}
 	}
 
@@ -56,17 +60,33 @@ func (a *Analyzer) DefinitionOfSymbol(fs *state.FileSystem, sym state.Symbol) ([
 		)
 	}
 
-	symInfo, err := a.lookupSymbolInfo(name)
-	if err != nil {
-		return nil, fmt.Errorf("could not find definition of symbol `%s`: %s", name.FullyQualifiedName(), err)
+	var symInfo *symbolInfo
+	if name.lib != nil {
+		symInfo, err = a.lookupSymbolInfoInLibrary(name.name, name.lib)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"could not find definition of symbol `%s`: %s",
+				name.name.FullyQualifiedName(),
+				err,
+			)
+		}
+	} else {
+		symInfo, err = a.lookupSymbolInfo(name.name)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"could not find definition of symbol `%s`: %s",
+				name.name.FullyQualifiedName(),
+				err,
+			)
+		}
 	}
 
 	return []state.Location{symInfo.definition}, nil
 }
 
-func (a *Analyzer) declarationsOfLibrary(fs *state.FileSystem, lib fidlcommon.LibraryName) []state.Location {
+func (a *Analyzer) declarationsOfLibrary(fs *state.FileSystem, lib *Library) []state.Location {
 	files := []state.FileID{}
-	for file := range a.libs[lib].files {
+	for file := range lib.files {
 		// These files are all absolute paths, but some are to temporary input
 		// files used by the Analyzer. For these, we want to convert the path
 		// to the document URI the editor knows about.

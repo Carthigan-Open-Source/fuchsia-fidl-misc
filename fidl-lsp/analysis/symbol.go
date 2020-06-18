@@ -186,7 +186,12 @@ type TypeAliasTypeInfo struct {
 	Type Type
 }
 
-func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Symbol) (fidlcommon.Name, error) {
+type nameInLibrary struct {
+	lib  *Library // Left nil if uncertain
+	name fidlcommon.Name
+}
+
+func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Symbol) (nameInLibrary, error) {
 	// TODO: if we want to support hovering over members (e.g. struct fields,
 	// method parameters, bits members) or protocol methods, we need to check
 	// here whether the symbol is namespaced -- whether it is inside a
@@ -205,20 +210,25 @@ func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Sy
 	// If `sym` is a local name (not fully-qualified), we create a FQN by
 	// attaching its library name.
 	var fqn string
+	var lib *Library
 	if !strings.Contains(sym.Name, ".") {
 		file, err := fs.File(sym.Location.FileID)
 		if err != nil {
-			return fidlcommon.Name{}, fmt.Errorf("could not open file `%s`", sym.Location.FileID)
+			return nameInLibrary{}, fmt.Errorf("could not open file `%s`", sym.Location.FileID)
 		}
 		libName, err := state.LibraryOfFile(file)
 		if err != nil {
-			return fidlcommon.Name{}, fmt.Errorf(
+			return nameInLibrary{}, fmt.Errorf(
 				"could not find library of symbol `%s` in file `%s`",
 				sym.Name,
 				sym.Location.FileID,
 			)
 		}
 		fqn = libName.FullyQualifiedName() + "/" + sym.Name
+		// We know this symbol's library, so we can return it
+		if library, ok := a.getLibraryWithFile(libName, sym.Location.FileID); ok {
+			lib = library
+		}
 	} else {
 		// If the symbol contains '.', we assume it is a fully-qualified name.
 		i := strings.LastIndex(sym.Name, ".")
@@ -228,18 +238,27 @@ func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Sy
 	// Convert `fqn` to a fidlcommon.Name.
 	name, err := fidlcommon.ReadName(fqn)
 	if err != nil {
-		return fidlcommon.Name{}, fmt.Errorf("could not read fully-qualified name `%s`: %s", fqn, err)
+		return nameInLibrary{}, fmt.Errorf("could not read fully-qualified name `%s`: %s", fqn, err)
 	}
-	return name, nil
+	return nameInLibrary{lib: lib, name: name}, nil
 }
 
 func (a *Analyzer) lookupSymbolInfo(name fidlcommon.Name) (*symbolInfo, error) {
-	lib, ok := a.libs[name.LibraryName()]
+	// We don't call getLibraryWithFile here because we don't know for sure
+	// which library this symbol is part of. Unless the library is declared as a
+	// dependency of the library that includes this symbol, it couldn't be
+	// resolved, and we want to be able to resolve the symbol even if a
+	// dependency isn't declared.
+	lib, ok := a.getLibrary(name.LibraryName())
 	if !ok {
 		return nil, fmt.Errorf("unknown library `%s`", name.LibraryName().FullyQualifiedName())
 	}
+	return a.lookupSymbolInfoInLibrary(name, lib)
+}
+
+func (a *Analyzer) lookupSymbolInfoInLibrary(name fidlcommon.Name, lib *Library) (*symbolInfo, error) {
 	if lib.ir == nil {
-		if err := a.importLibrary(lib.json); err != nil {
+		if err := a.compileLibrary(lib); err != nil {
 			return nil, fmt.Errorf(
 				"error importing library `%s`: %s",
 				name.LibraryName().FullyQualifiedName(),

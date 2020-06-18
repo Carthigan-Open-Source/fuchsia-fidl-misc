@@ -67,7 +67,7 @@ func (h *LangHandler) updateConfig(cfg clientConfig) {
 	if cfg.FidlProject != "" {
 		fidlProject, err := analysis.LoadFidlProject(cfg.FidlProject)
 		if err != nil {
-			h.log.Printf("Failed to parse fidl_project.json at `%s`: %s\n", cfg.FidlProject, err)
+			h.log.Printf("failed to parse fidl_project.json at `%s`: %s\n", cfg.FidlProject, err)
 		}
 		// TODO: remove the currently compiled libraries?
 		h.analyzer.ImportCompiledLibraries(fidlProject)

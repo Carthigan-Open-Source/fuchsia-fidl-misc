@@ -14,3 +14,11 @@
 
 - FIDL formatting support
 - Syntax highlighting improvements
+
+# v0.3.0
+
+- LSP Language Server support, including:
+  - Go to definition
+  - Find all references
+  - Hover for type information
+  - Document links

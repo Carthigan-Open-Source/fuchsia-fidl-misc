@@ -3,10 +3,10 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"publisher": "fuchsia-authors",
 	"engines": {
-		"vscode": "^1.41.0"
+		"vscode": "^1.45.1"
 	},
 	"categories": [
 		"Programming Languages"
@@ -71,10 +71,10 @@
 			}
 		]
 	},
-	"homepage": "https://fuchsia.googlesource.com/vscode-language-fidl",
+	"homepage": "https://fuchsia.googlesource.com/fidl-misc/+/refs/heads/master/vscode-language-fidl/",
 	"repository": {
 		"type": "git",
-		"url": "https://fuchsia.googlesource.com/vscode-language-fidl"
+		"url": "https://fuchsia.googlesource.com/fidl-misc/+/refs/heads/master/vscode-language-fidl/"
 	},
 	"icon": "images/fuchsia_logo_128x128.png",
 	"activationEvents": [

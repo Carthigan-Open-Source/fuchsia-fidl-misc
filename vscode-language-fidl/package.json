@@ -3,7 +3,7 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"publisher": "fuchsia-authors",
 	"engines": {
 		"vscode": "^1.45.1"
@@ -47,7 +47,7 @@
 						"description": "Specifies the absolute path to fidl_project.json, a declarative file of FIDL libraries and their build artifacts.",
 						"default": ""
 					},
-					"fidl.buildRoot": {
+					"fidl.projectRoot": {
 						"type": "string",
 						"description": "Specifies the absolute path to the root directory of the FIDL project. If not set, will be assumed to be the path containing fidl_project.json.",
 						"default": ""

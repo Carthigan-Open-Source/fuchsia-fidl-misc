@@ -22,3 +22,12 @@
   - Find all references
   - Hover for type information
   - Document links
+
+# v0.3.1
+
+- Bug fixes
+  - Don't crash when fail to read `fidl_project.json`
+  - Correctly lookup library on `textDocument/references` request
+- Improvements
+  - Notify the user when the server fails to read `fidl_project.json`
+  - Rename config setting for clarity

@@ -49,16 +49,6 @@ func main() {
 	trace := log.New(os.Stderr, "[LSP] ", log.Lshortfile)
 	logOpt := jsonrpc2.LogMessages(trace)
 
-	fidlProject, err := analysis.LoadFidlProject(fidlProjectPath)
-	if err != nil {
-		trace.Printf(
-			"Failed to parse fidl_project.json at `%s`: %s\n"+
-				"To regenerate, run 'fx build build/fidl:validate_fidl_project_json'.\n",
-			fidlProjectPath,
-			err,
-		)
-	}
-
 	// Assume that `fidlc` and `fidl-format` are distributed in the same
 	// platform-specific directory as this server binary, so we can find them in
 	// this directory.
@@ -75,7 +65,6 @@ func main() {
 			FidlFormatPath: fmt.Sprintf("%s/fidl-format", cwd),
 			FidlLintPath:   fidlLintPath,
 		},
-		fidlProject,
 	)
 
 	handler := langserver.NewLangHandler(langserver.NewDefaultConfig(), trace, analyzer)
@@ -89,6 +78,7 @@ func main() {
 		server,
 		logOpt,
 	)
+	handler.LoadFidlProject(ctx, conn, fidlProjectPath)
 	defer conn.Close()
 
 	<-conn.DisconnectNotify()

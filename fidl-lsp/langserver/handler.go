@@ -195,7 +195,7 @@ func (h *LangHandler) handle(ctx context.Context, conn *jsonrpc2.Conn, req *json
 			return nil, err
 		}
 
-		h.handleDidChangeConfiguration(params)
+		h.handleDidChangeConfiguration(ctx, conn, params)
 		return nil, nil
 
 	case "textDocument/didOpen":

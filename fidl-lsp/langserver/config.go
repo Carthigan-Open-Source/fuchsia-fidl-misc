@@ -6,6 +6,7 @@ package langserver
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 
 	"github.com/sourcegraph/go-lsp"
@@ -19,7 +20,7 @@ import (
 // defaults.
 type clientConfig struct {
 	FidlProject string      `json:"fidlProject,omitempty"`
-	BuildRoot   string      `json:"buildRoot,omitempty"`
+	BuildRoot   string      `json:"projectRoot,omitempty"`
 	Tools       toolsConfig `json:"tools,omitempty"`
 }
 
@@ -44,11 +45,11 @@ func (h *LangHandler) requestConfiguration(ctx context.Context, conn *jsonrpc2.C
 			h.log.Printf("received invalid configuration settings. unable to update\n")
 			return
 		}
-		h.updateConfig(cfg[0])
+		h.updateConfig(ctx, conn, cfg[0])
 	}()
 }
 
-func (h *LangHandler) handleDidChangeConfiguration(params lsp.DidChangeConfigurationParams) {
+func (h *LangHandler) handleDidChangeConfiguration(ctx context.Context, conn *jsonrpc2.Conn, params lsp.DidChangeConfigurationParams) {
 	h.log.Printf("updating with new config settings: %#v", params.Settings)
 
 	cfg, ok := params.Settings.([]clientConfig)
@@ -60,17 +61,12 @@ func (h *LangHandler) handleDidChangeConfiguration(params lsp.DidChangeConfigura
 		h.log.Printf("received invalid configuration settings. unable to update\n")
 		return
 	}
-	h.updateConfig(cfg[0])
+	h.updateConfig(ctx, conn, cfg[0])
 }
 
-func (h *LangHandler) updateConfig(cfg clientConfig) {
+func (h *LangHandler) updateConfig(ctx context.Context, conn *jsonrpc2.Conn, cfg clientConfig) {
 	if cfg.FidlProject != "" {
-		fidlProject, err := analysis.LoadFidlProject(cfg.FidlProject)
-		if err != nil {
-			h.log.Printf("failed to parse fidl_project.json at `%s`: %s\n", cfg.FidlProject, err)
-		}
-		// TODO: remove the currently compiled libraries?
-		h.analyzer.ImportCompiledLibraries(fidlProject)
+		h.LoadFidlProject(ctx, conn, cfg.FidlProject)
 
 		// If the BuildRoot is unset, set it to the directory containing
 		// `FidlProject`
@@ -85,4 +81,25 @@ func (h *LangHandler) updateConfig(cfg clientConfig) {
 		FidlLintPath:   cfg.Tools.Linter,
 		FidlFormatPath: cfg.Tools.Formatter,
 	})
+}
+
+// LoadFidlProject attempts to read in the fidl_project.json file at
+// `fidlProjectPath`, and if it can't, it displays an error dialog in the client
+// so the user can try to regenerate the file.
+func (h *LangHandler) LoadFidlProject(ctx context.Context, conn *jsonrpc2.Conn, fidlProjectPath string) {
+	fidlProject, err := analysis.LoadFidlProject(fidlProjectPath)
+	if err != nil {
+		h.log.Printf("failed to parse fidl_project.json at `%s`: %s\n", fidlProjectPath, err)
+		h.Notify(ctx, conn, "window/showMessage", lsp.ShowMessageParams{
+			Type: lsp.MTError,
+			Message: fmt.Sprintf(
+				"Failed to load fidl_project.json at '%s'.\n"+
+					"To generate this file, run "+
+					"`fx gen && fx build build/fidl:validate_fidl_project_json`. "+
+					"Alternatively, custom path can be specified in settings.",
+				fidlProjectPath,
+			),
+		})
+	}
+	h.analyzer.ImportCompiledLibraries(fidlProject)
 }

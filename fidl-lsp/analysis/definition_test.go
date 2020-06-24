@@ -30,7 +30,7 @@ func defaultConfig() analysis.Config {
 }
 
 func TestDefinitionOfLibrary(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -71,7 +71,7 @@ func TestDefinitionOfLibrary(t *testing.T) {
 }
 
 func TestDefinitionOfLibraryMultipleFiles(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -137,7 +137,7 @@ func TestDefinitionOfLibraryMultipleFiles(t *testing.T) {
 }
 
 func TestDefinitionOfLibraryImport(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -194,7 +194,7 @@ const uint8 BAR = fuchsia.import.FOO;
 }
 
 func TestDefinitionOfFullyQualifiedSymbol(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -253,7 +253,7 @@ protocol Baz {
 }
 
 func TestDefinitionOfLocalSymbol(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -302,7 +302,7 @@ protocol Baz {
 }
 
 func TestDefinitionOfSymbolInSameLibraryDifferentFile(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -360,8 +360,9 @@ protocol Baz {
 }
 
 func TestTwoLibrariesWithSameName(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(
-		defaultConfig(),
+	analyzer := analysis.NewAnalyzer(defaultConfig())
+	defer analyzer.Cleanup()
+	analyzer.ImportCompiledLibraries(
 		// Two distinct libraries with the same name
 		analysis.CompiledLibraries{
 			{
@@ -374,7 +375,6 @@ func TestTwoLibrariesWithSameName(t *testing.T) {
 			},
 		},
 	)
-	defer analyzer.Cleanup()
 
 	fs := state.NewFileSystem()
 	fs.NewFile(
@@ -436,7 +436,7 @@ union Bar {
 }
 
 func TestDefinitionOfReservedKeyword(t *testing.T) {
-	analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+	analyzer := analysis.NewAnalyzer(defaultConfig())
 	defer analyzer.Cleanup()
 	fs := state.NewFileSystem()
 	fs.NewFile(

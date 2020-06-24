@@ -318,7 +318,7 @@ protocol Bar {
 	}
 
 	for _, ex := range cases {
-		analyzer := analysis.NewAnalyzer(defaultConfig(), analysis.CompiledLibraries{})
+		analyzer := analysis.NewAnalyzer(defaultConfig())
 		defer analyzer.Cleanup()
 		fs := state.NewFileSystem()
 		for _, file := range ex.files {

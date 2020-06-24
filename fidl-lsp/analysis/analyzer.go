@@ -71,20 +71,24 @@ type Analyzer struct {
 
 // NewAnalyzer returns an Analyzer initialized with the set of CompiledLibraries
 // passed in.
-func NewAnalyzer(cfg Config, compiledLibraries CompiledLibraries) *Analyzer {
+func NewAnalyzer(cfg Config) *Analyzer {
 	a := &Analyzer{
 		cfg:            cfg,
 		libs:           []*Library{},
 		inputFilesFIDL: make(map[state.FileID]string),
 		inputFilesJSON: make(map[fidlcommon.LibraryName]string),
 	}
-	a.ImportCompiledLibraries(compiledLibraries)
 	return a
 }
 
 // ImportCompiledLibraries adds the info for the compiled FIDL libraries in
 // `compiledLibraries` to the Analyzer's set of libraries.
 func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) {
+	// TODO(fxbug.dev/55060): currently this leaves the set of cached libraries
+	// in a.libs. There will more than likely be conflicts with the new set of
+	// compiled libraries, so maybe this should clear a.libs before importing a
+	// new set.
+
 	for _, compiledLib := range compiledLibraries {
 		name, err := fidlcommon.ReadLibraryName(compiledLib.Name)
 		if err != nil {

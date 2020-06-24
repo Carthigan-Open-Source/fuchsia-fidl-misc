@@ -36,7 +36,6 @@ func NewHandlerWithFiles(files ...TestFile) *LangHandler {
 				FidlLintPath:   fidlLintPath,
 				FidlFormatPath: fidlFormatPath,
 			},
-			analysis.CompiledLibraries{},
 		),
 	)
 

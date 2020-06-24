@@ -49,7 +49,7 @@ func (a *Analyzer) ReferencesToSymbol(fs *state.FileSystem, sym state.Symbol) ([
 	// Search for references to `name` in all the libraries that import `name`'s
 	// library, as well as its own library.
 	libs := a.librariesThatImport(name.name.LibraryName())
-	selfLibrary, ok := a.getLibraryWithFile(name.name.LibraryName(), sym.Location.FileID)
+	selfLibrary, ok := a.getLibrary(name.name.LibraryName())
 	if !ok {
 		return nil, fmt.Errorf("could not find library of symbol `%s`", sym.Name)
 	}
@@ -59,11 +59,12 @@ func (a *Analyzer) ReferencesToSymbol(fs *state.FileSystem, sym state.Symbol) ([
 	for _, lib := range libs {
 		if lib.ir == nil {
 			if err := a.compileLibrary(lib); err != nil {
-				return nil, fmt.Errorf(
+				log.Printf(
 					"error importing library `%s`: %s",
 					name.name.LibraryName().FullyQualifiedName(),
 					err,
 				)
+				continue
 			}
 		}
 

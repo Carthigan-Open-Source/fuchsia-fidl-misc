@@ -51,9 +51,12 @@ func main() {
 
 	fidlProject, err := analysis.LoadFidlProject(fidlProjectPath)
 	if err != nil {
-		trace.Fatalf(`Failed to parse fidl_project.json at `%s`: %s
-To regenerate, run 'fx build build/fidl:validate_fidl_project_json'.
-`, fidlProjectPath, err)
+		trace.Printf(
+			"Failed to parse fidl_project.json at `%s`: %s\n"+
+				"To regenerate, run 'fx build build/fidl:validate_fidl_project_json'.\n",
+			fidlProjectPath,
+			err,
+		)
 	}
 
 	// Assume that `fidlc` and `fidl-format` are distributed in the same

@@ -27,7 +27,7 @@ type TestFile struct {
 
 func NewHandlerWithFiles(files ...TestFile) *LangHandler {
 	handler := NewLangHandler(
-		NewDefaultConfig(),
+		NewDefaultConfig(""),
 		log.New(os.Stderr, "[LSP Test] ", log.Lshortfile),
 		analysis.NewAnalyzer(
 			analysis.Config{

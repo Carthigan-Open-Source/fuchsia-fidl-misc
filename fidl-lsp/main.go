@@ -67,7 +67,11 @@ func main() {
 		},
 	)
 
-	handler := langserver.NewLangHandler(langserver.NewDefaultConfig(), trace, analyzer)
+	handler := langserver.NewLangHandler(
+		langserver.NewDefaultConfig(fidlProjectPath),
+		trace,
+		analyzer,
+	)
 	server := langserver.LspServer{handler}
 
 	// Setup a new Conn over stdio
@@ -78,7 +82,6 @@ func main() {
 		server,
 		logOpt,
 	)
-	handler.LoadFidlProject(ctx, conn, fidlProjectPath)
 	defer conn.Close()
 
 	<-conn.DisconnectNotify()

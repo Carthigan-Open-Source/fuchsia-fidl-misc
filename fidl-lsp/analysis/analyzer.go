@@ -84,30 +84,56 @@ func NewAnalyzer(cfg Config) *Analyzer {
 // ImportCompiledLibraries adds the info for the compiled FIDL libraries in
 // `compiledLibraries` to the Analyzer's set of libraries.
 func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) {
-	// TODO(fxbug.dev/55060): currently this leaves the set of cached libraries
-	// in a.libs. There will more than likely be conflicts with the new set of
-	// compiled libraries, so maybe this should clear a.libs before importing a
-	// new set.
+	// TODO(fxbug.dev/55060): currently this tries to reconcile the new set of
+	// compiled libraries with the libraries already cached in a.libs, by
+	// merging files and deps for libraries that are the same.
+	// However, it might be a cleaner approach just to clear a.libs before
+	// importing a new set.
 
 	for _, compiledLib := range compiledLibraries {
 		name, err := fidlcommon.ReadLibraryName(compiledLib.Name)
 		if err != nil {
-			log.Printf("could not import compiled library `%s`\n", compiledLib.Name)
+			log.Printf("could not import compiled library `%s`: %s\n", compiledLib.Name, err)
 			continue
 		}
-		lib := &Library{
-			name:  name,
-			deps:  make(map[fidlcommon.LibraryName]bool, len(compiledLib.Deps)),
-			files: make(map[string]bool, len(compiledLib.Files)),
-			json:  compiledLib.JSON,
+
+		var lib *Library
+		var alreadyImported bool
+		// Check if we already have this library imported.
+		if len(compiledLib.Files) > 0 {
+			for _, file := range compiledLib.Files {
+				lib, alreadyImported = a.getLibraryWithFile(name, state.PathToFileID(file))
+				if alreadyImported {
+					break
+				}
+			}
+		}
+		if !alreadyImported {
+			lib = &Library{
+				name:  name,
+				deps:  make(map[fidlcommon.LibraryName]bool, len(compiledLib.Deps)),
+				files: make(map[string]bool, len(compiledLib.Files)),
+				json:  compiledLib.JSON,
+			}
+			a.libs = append(a.libs, lib)
+		}
+
+		// Whether or not the library was previously imported, we add all the
+		// deps and files from the CompiledLibrary.
+		if lib.json == "" {
+			lib.json = compiledLib.JSON
 		}
 		for _, dep := range compiledLib.Deps {
 			lib.deps[fidlcommon.MustReadLibraryName(dep)] = true
 		}
 		for _, file := range compiledLib.Files {
+			// If the file is already included as a replaced tmp input file,
+			// don't also include the duplicate.
+			if _, ok := a.inputFilesFIDL[state.PathToFileID(file)]; ok {
+				continue
+			}
 			lib.files[file] = true
 		}
-		a.libs = append(a.libs, lib)
 	}
 }
 

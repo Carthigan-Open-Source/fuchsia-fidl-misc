@@ -82,6 +82,17 @@ func (fs *FileSystem) NFiles() int {
 	return len(fs.files)
 }
 
+// Files returns the FileIDs of the in-memory files.
+func (fs *FileSystem) Files() []FileID {
+	files := make([]FileID, len(fs.files))
+	i := 0
+	for f := range fs.files {
+		files[i] = f
+		i++
+	}
+	return files
+}
+
 // NewFile copies `text` into the FileSystem's in-memory file system ("opening"
 // the file), indexed by the FileID `path`.
 func (fs *FileSystem) NewFile(path FileID, text string) {
@@ -151,4 +162,9 @@ func FileIDToPath(fileID FileID) (string, error) {
 		return "", fmt.Errorf("could not parse FileID: %s", err)
 	}
 	return fileURI.Path, nil
+}
+
+// PathToFileID converts an absolute file path to a file schema URI.
+func PathToFileID(path string) FileID {
+	return FileID("file://" + path)
 }

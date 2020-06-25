@@ -43,6 +43,8 @@ func (h *LangHandler) requestConfiguration(ctx context.Context, conn *jsonrpc2.C
 		)
 		if len(cfg) < 1 {
 			h.log.Printf("received invalid configuration settings. unable to update\n")
+			// Try loading the default fidl_project.json path
+			h.loadFidlProject(ctx, conn, h.cfg.fidlProjectPath)
 			return
 		}
 		h.updateConfig(ctx, conn, cfg[0])
@@ -65,9 +67,11 @@ func (h *LangHandler) handleDidChangeConfiguration(ctx context.Context, conn *js
 }
 
 func (h *LangHandler) updateConfig(ctx context.Context, conn *jsonrpc2.Conn, cfg clientConfig) {
-	if cfg.FidlProject != "" {
-		h.LoadFidlProject(ctx, conn, cfg.FidlProject)
-
+	if cfg.FidlProject == "" {
+		// FidlProject is unset; try loading the default fidl_project.json path
+		h.loadFidlProject(ctx, conn, h.cfg.fidlProjectPath)
+	} else {
+		h.loadFidlProject(ctx, conn, cfg.FidlProject)
 		// If the BuildRoot is unset, set it to the directory containing
 		// `FidlProject`
 		if cfg.BuildRoot == "" {
@@ -81,12 +85,20 @@ func (h *LangHandler) updateConfig(ctx context.Context, conn *jsonrpc2.Conn, cfg
 		FidlLintPath:   cfg.Tools.Linter,
 		FidlFormatPath: cfg.Tools.Formatter,
 	})
+
+	// Re-analyze files that could have been affected by the new config
+	for _, file := range h.fs.Files() {
+		if err := h.analyzer.Analyze(h.fs, file); err != nil {
+			h.log.Println(err)
+		}
+		h.publishDiagnostics(ctx, conn, lsp.DocumentURI(file))
+	}
 }
 
-// LoadFidlProject attempts to read in the fidl_project.json file at
+// loadFidlProject attempts to read in the fidl_project.json file at
 // `fidlProjectPath`, and if it can't, it displays an error dialog in the client
 // so the user can try to regenerate the file.
-func (h *LangHandler) LoadFidlProject(ctx context.Context, conn *jsonrpc2.Conn, fidlProjectPath string) {
+func (h *LangHandler) loadFidlProject(ctx context.Context, conn *jsonrpc2.Conn, fidlProjectPath string) {
 	fidlProject, err := analysis.LoadFidlProject(fidlProjectPath)
 	if err != nil {
 		h.log.Printf("failed to parse fidl_project.json at `%s`: %s\n", fidlProjectPath, err)

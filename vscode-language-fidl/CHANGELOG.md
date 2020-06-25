@@ -31,3 +31,7 @@
 - Improvements
   - Notify the user when the server fails to read `fidl_project.json`
   - Rename config setting for clarity
+
+# v0.3.2
+
+- Bug fix: correctly handle custom `fidl_project.json` setting

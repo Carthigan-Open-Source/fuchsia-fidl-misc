@@ -57,6 +57,11 @@ type Config struct {
 	// The base URI for reference links. Currently we linkify Fuchsia platform
 	// library imports, and the links point to the SDK docs.
 	baseRefURI string
+
+	// The absolute path to the fidl_project.json file. This is used as a
+	// default if the client does not specify a custom path in its configuration
+	// settings.
+	fidlProjectPath string
 }
 
 func (c *Config) FormatRefURI(libraryName fidlcommon.LibraryName) string {
@@ -64,7 +69,7 @@ func (c *Config) FormatRefURI(libraryName fidlcommon.LibraryName) string {
 }
 
 // NewDefaultConfig returns a default configuration for the language server.
-func NewDefaultConfig() Config {
+func NewDefaultConfig(fidlProjectPath string) Config {
 	return Config{
 		serverCapabilities: serverCapabilities{
 			DefinitionProvider:         true,
@@ -79,7 +84,8 @@ func NewDefaultConfig() Config {
 				},
 			},
 		},
-		baseRefURI: "https://fuchsia.dev/reference/fidl/",
+		baseRefURI:      "https://fuchsia.dev/reference/fidl/",
+		fidlProjectPath: fidlProjectPath,
 	}
 }
 

@@ -8,7 +8,15 @@ instance, and how to contribute, see the fidl-lsp [README][fidl-lsp-readme].
 
 1. Run `fx gen` and `fx build build/fidl:validate_fidl_project_json`
 2. Download VSCode and install the [FIDL Language extension][extension].
-3. Launch VSCode and open a FIDL file, and you should be ready to go!
+3. Either set your FUCHSIA_DIR environment variable, or configure these settings
+   in VSCode and reload the editor:
+   - `Fidl > Project Root` should be the root directory of your fuchsia.git
+     checkout, e.g. '/usr/local/google/home/$LDAP/fuchsia'
+   - `Fidl > Fidl Project` should be the absolute path to your
+     fidl_project.json, which is generated in your build output directory, such
+     as '${env:FUCHSIA_DIR}/out/default/fidl_project.json' (see [here][vscode-env-vars]
+     for how to use env vars in VSCode settings)
+4. Open a FIDL file in VSCode, and you should be ready to go!
 
 If you want to use local versions of fidlc and fidl-format instead of the latest
 SDK versions, you can edit the extension settings in VSCode. (You may need to
@@ -28,3 +36,4 @@ npm run-script build-syntax
 [fidl]: https://fuchsia.dev/fuchsia-src/development/languages/fidl
 [fidl-lsp-readme]: https://fuchsia.googlesource.com/fidl-misc/+/refs/heads/master/fidl-lsp/README.md
 [extension]: https://marketplace.visualstudio.com/items?itemName=fuchsia-authors.language-fidl
+[vscode-env-vars]: https://code.visualstudio.com/docs/editor/variables-reference#_environment-variables

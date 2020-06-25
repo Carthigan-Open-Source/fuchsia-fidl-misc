@@ -124,7 +124,7 @@ func (a *Analyzer) compileLibrary(lib *Library) error {
 	return nil
 }
 
-// importLibrary reads in the JSON IR at absolute filepath `jsonPath`.
+// importLibraryWithFile reads in the JSON IR at absolute filepath `jsonPath`.
 func (a *Analyzer) importLibraryWithFile(jsonPath string, path state.FileID) error {
 	data, err := ioutil.ReadFile(jsonPath)
 	if err != nil {

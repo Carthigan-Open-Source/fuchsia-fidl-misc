@@ -232,9 +232,8 @@ class TestFidlDevTest(unittest.TestCase):
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
         expected = set(util.FIDLGEN_TEST_TARGETS)
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(actual[0], util.BUILD_FIDLGEN)
-        self.assertTestsRun(actual[1], expected)
+        self.assertEqual(len(actual), 1)
+        self.assertTestsRun(actual[0], expected)
 
     def test_fidlgen_util_changed(self):
         mocks = {
@@ -246,9 +245,8 @@ class TestFidlDevTest(unittest.TestCase):
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
         expected = set(util.FIDLGEN_TEST_TARGETS)
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(actual[0], util.BUILD_FIDLGEN)
-        self.assertTestsRun(actual[1], expected)
+        self.assertEqual(len(actual), 1)
+        self.assertTestsRun(actual[0], expected)
 
     def test_fidlgen_backend_changed(self):
         mocks = {
@@ -260,9 +258,8 @@ class TestFidlDevTest(unittest.TestCase):
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
         expected = set(util.FIDLGEN_TEST_TARGETS)
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(actual[0], util.BUILD_FIDLGEN)
-        self.assertTestsRun(actual[1], expected)
+        self.assertEqual(len(actual), 1)
+        self.assertTestsRun(actual[0], expected)
 
     def test_fidlgen_golden_changed(self):
         mocks = {
@@ -276,9 +273,8 @@ class TestFidlDevTest(unittest.TestCase):
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
         expected = set(util.FIDLGEN_TEST_TARGETS) | {util.HLCPP_TEST_TARGET}
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(actual[0], util.BUILD_FIDLGEN)
-        self.assertTestsRun(actual[1], expected)
+        self.assertEqual(len(actual), 1)
+        self.assertTestsRun(actual[0], expected)
 
     def test_fidlgen_dart_changed(self):
         mocks = {

@@ -37,9 +37,8 @@ TEST_GROUPS = [
     # check.
     (
         'fidlgen', (
-            [startswith(util.FIDLGEN_DIR)] +
             [startswith(p) for p in util.FIDLGEN_BACKEND_DIRS],
-            util.FIDLGEN_TEST_TARGETS, util.BUILD_FIDLGEN)),
+            util.FIDLGEN_TEST_TARGETS, None)),
     (
         'fidlgen_dart', (
             [startswith(util.FIDLGEN_DART_DIR)],

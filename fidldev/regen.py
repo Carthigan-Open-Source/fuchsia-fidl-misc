@@ -77,7 +77,7 @@ def regen_changed(changed_files, build_first, dry_run):
     for file_ in changed_files:
         if file_.startswith(util.FIDLC_DIR):
             regen_fidlc = True
-        if file_.startswith(util.FIDLGEN_DIR) or is_in_fidlgen_backend(file_):
+        if is_in_fidlgen_backend(file_):
             regen_fidlgen = True
         if file_.startswith(util.FIDLGEN_DART_DIR):
             regen_fidlgendart = True

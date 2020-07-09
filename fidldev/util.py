@@ -7,11 +7,12 @@ TOPAZ_DIR = os.path.join(FUCHSIA_DIR, 'topaz')
 GO_DIR = os.path.join(FUCHSIA_DIR, 'third_party/go')
 
 FIDLC_DIR = 'zircon/tools/fidl'
-FIDLGEN_DIR = 'garnet/go/src/fidl/compiler'
+FIDLGEN_DIR = 'garnet/go/src/fidl'
 FIDLGEN_DART_DIR = 'topaz/bin/fidlgen_dart'
 FIDLGEN_GO_DIR = 'tools/fidl/fidlgen_go'
 FIDLGEN_BACKEND_DIRS = [
-    'garnet/go/src/fidl/compiler/llcpp_backend',
+    FIDLGEN_DIR,
+    'tools/fidl/fidlgen_llcpp',
     FIDLGEN_GO_DIR,
     'tools/fidl/fidlgen_hlcpp',
     'tools/fidl/fidlgen_libfuzzer',
@@ -20,14 +21,7 @@ FIDLGEN_BACKEND_DIRS = [
 ]
 
 TEST_FIDLC = os.path.join(FUCHSIA_DIR, BUILD_DIR, 'host_x64/fidl-compiler')
-FIDLGEN_TEST_TARGETS = [
-    '//garnet/go/src/fidl',
-    '//tools/fidl/fidlgen_hlcpp',
-    '//tools/fidl/fidlgen_go',
-    '//tools/fidl/fidlgen_libfuzzer',
-    '//tools/fidl/fidlgen_rust',
-    '//tools/fidl/fidlgen_syzkaller',
-]
+FIDLGEN_TEST_TARGETS = FIDLGEN_BACKEND_DIRS
 FIDLGEN_DART_TEST_TARGET = '//topaz/bin/fidlgen_dart'
 HLCPP_TEST_TARGET = '//sdk/lib/fidl'
 LLCPP_TEST_TARGET = '//src/lib/fidl/llcpp'
@@ -52,7 +46,7 @@ DART_RUNTIME = 'topaz/public/dart/fidl/lib'
 
 BUILD_FIDLC = ['fx', 'build', 'zircon/tools']
 BUILD_FIDLC_TESTS = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidl-compiler']
-BUILD_FIDLGEN = ['fx', 'build', 'garnet/go/src/fidl']
+BUILD_FIDLGEN = ['fx', 'build', 'tools/fidl']
 BUILD_FIDLGEN_DART = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidlgen_dart']
 
 

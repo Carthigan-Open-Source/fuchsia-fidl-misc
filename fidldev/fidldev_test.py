@@ -46,6 +46,7 @@ class TestFidlDevRegen(unittest.TestCase):
             util.BUILD_FIDLC,
             regen.path_to_regen_command(regen.FIDLC_REGEN), util.BUILD_FIDLGEN,
             regen.path_to_regen_command(regen.FIDLGEN_REGEN),
+            regen.FIDLDOC_REGEN,
             util.BUILD_FIDLGEN_DART,
             regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN)
         ]
@@ -95,6 +96,7 @@ class TestFidlDevRegen(unittest.TestCase):
             regen.path_to_regen_command(regen.FIDLC_REGEN),
             util.BUILD_FIDLGEN,
             regen.path_to_regen_command(regen.FIDLGEN_REGEN),
+            regen.FIDLDOC_REGEN,
             util.BUILD_FIDLGEN_DART,
             regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
             regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
@@ -123,6 +125,7 @@ class TestFidlDevRegen(unittest.TestCase):
             regen.path_to_regen_command(regen.FIDLC_REGEN),
             util.BUILD_FIDLGEN,
             regen.path_to_regen_command(regen.FIDLGEN_REGEN),
+            regen.FIDLDOC_REGEN,
             util.BUILD_FIDLGEN_DART,
             regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
         ]
@@ -154,6 +157,16 @@ class TestFidlDevRegen(unittest.TestCase):
         ]
         self.assertListEqual(get_commands(mocks, command), expected)
 
+    def test_fidldoc_changed(self):
+        mocks = {
+            'get_changed_files':
+                itertools.repeat(
+                    ['tools/fidl/fidldoc/src/fidljson.rs'])
+        }
+        command = ['regen']
+        expected = [regen.FIDLDOC_REGEN]
+        self.assertListEqual(get_commands(mocks, command), expected)
+
     def test_fidlgen_dart_changed(self):
         mocks = {
             'get_changed_files':
@@ -173,6 +186,7 @@ class TestFidlDevRegen(unittest.TestCase):
             regen.path_to_regen_command(regen.FIDLC_REGEN),
             util.BUILD_FIDLGEN,
             regen.path_to_regen_command(regen.FIDLGEN_REGEN),
+            regen.FIDLDOC_REGEN,
             util.BUILD_FIDLGEN_DART,
             regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
             regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
@@ -184,6 +198,7 @@ class TestFidlDevRegen(unittest.TestCase):
         expected = [
             regen.path_to_regen_command(regen.FIDLC_REGEN),
             regen.path_to_regen_command(regen.FIDLGEN_REGEN),
+            regen.FIDLDOC_REGEN,
             regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
             regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
         ]
@@ -231,7 +246,7 @@ class TestFidlDevTest(unittest.TestCase):
         }
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
-        expected = set(util.FIDLGEN_TEST_TARGETS)
+        expected = set(util.FIDLGEN_TEST_TARGETS) | {util.FIDLDOC_DIR}
         self.assertEqual(len(actual), 1)
         self.assertTestsRun(actual[0], expected)
 
@@ -272,7 +287,7 @@ class TestFidlDevTest(unittest.TestCase):
         }
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
-        expected = set(util.FIDLGEN_TEST_TARGETS) | {util.HLCPP_TEST_TARGET}
+        expected = set(util.FIDLGEN_TEST_TARGETS) | {util.HLCPP_TEST_TARGET, util.FIDLDOC_DIR}
         self.assertEqual(len(actual), 1)
         self.assertTestsRun(actual[0], expected)
 

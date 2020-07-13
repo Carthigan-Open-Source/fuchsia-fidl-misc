@@ -8,6 +8,8 @@ GO_DIR = os.path.join(FUCHSIA_DIR, 'third_party/go')
 
 FIDLC_DIR = 'zircon/tools/fidl'
 FIDLGEN_DIR = 'garnet/go/src/fidl'
+FIDLGEN_GOLDENS_DIR = 'garnet/go/src/fidl/compiler/backend/goldens'
+FIDLDOC_DIR = 'tools/fidl/fidldoc'
 FIDLGEN_DART_DIR = 'topaz/bin/fidlgen_dart'
 FIDLGEN_GO_DIR = 'tools/fidl/fidlgen_go'
 FIDLGEN_BACKEND_DIRS = [
@@ -55,11 +57,12 @@ def run(command, dry_run, exit_on_failure=False):
     Run the given command, returning True if it completed successfuly. If
     dry_run is true, just prints rather than running. If exit_on_failure is
     true, exits instead of returning False.
+    WARNING: passing a str command will use shell=True
     """
     if dry_run:
         print('would run: {}'.format(command))
         return True
-    retcode = subprocess.call(command)
+    retcode = subprocess.call(command, shell=isinstance(command, str))
     success = retcode == 0
     if exit_on_failure and not success:
         print_err(

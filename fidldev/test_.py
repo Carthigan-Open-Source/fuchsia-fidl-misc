@@ -21,7 +21,9 @@ def endswith(suffix):
 #   - PREDICATES is a list of predicates P such that P(file) returns true if the
 #     test group should run when |file| is changed
 #   - TARGETS is a list of test names as supported by `fx test`, e.g.
-#     fully-formed Fuchsia Package URLs, package names, or directories
+#     fully-formed Fuchsia Package URLs, package names, or directories. Standalone
+#     or non fx test commands can be provided, but they must be specified as manual
+#     (see is_manual_test)
 #   - BUILD COMMAND is any command that should be run prior to running the test
 #     group. It can be None if no build step is required, and is skipped if the
 #     --no-build flag is passed in. It currently needs to be a List - run_tests
@@ -39,6 +41,10 @@ TEST_GROUPS = [
         'fidlgen', (
             [startswith(p) for p in util.FIDLGEN_BACKEND_DIRS],
             util.FIDLGEN_TEST_TARGETS, None)),
+    (
+        'fidldoc', (
+            [startswith(util.FIDLDOC_DIR), startswith(util.FIDLGEN_GOLDENS_DIR)],
+            [util.FIDLDOC_DIR], None)),
     (
         'fidlgen_dart', (
             [startswith(util.FIDLGEN_DART_DIR)],

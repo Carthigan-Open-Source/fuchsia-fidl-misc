@@ -1,7 +1,7 @@
 import os
 import subprocess
 
-from env import FUCHSIA_DIR, BUILD_DIR, MODE, PLATFORM
+from env import FUCHSIA_DIR, BUILD_DIR, PLATFORM
 
 TOPAZ_DIR = os.path.join(FUCHSIA_DIR, 'topaz')
 GO_DIR = os.path.join(FUCHSIA_DIR, 'third_party/go')
@@ -22,7 +22,7 @@ FIDLGEN_BACKEND_DIRS = [
     'tools/fidl/fidlgen_syzkaller',
 ]
 
-TEST_FIDLC = os.path.join(FUCHSIA_DIR, BUILD_DIR, 'host_x64/fidl-compiler')
+TEST_FIDLC = os.path.join(BUILD_DIR, 'host_x64/fidl-compiler')
 FIDLGEN_TEST_TARGETS = FIDLGEN_BACKEND_DIRS
 FIDLGEN_DART_TEST_TARGET = '//topaz/bin/fidlgen_dart'
 HLCPP_TEST_TARGET = '//sdk/lib/fidl'
@@ -65,8 +65,8 @@ def run(command, dry_run, exit_on_failure=False):
     retcode = subprocess.call(command, shell=isinstance(command, str))
     success = retcode == 0
     if exit_on_failure and not success:
-        print_err(
-            'Error: command failed with status {}! {}'.format(retcode, command))
+        print_err('Error: command failed with status {}! {}'.format(
+            retcode, command))
         exit(1)
     return success
 

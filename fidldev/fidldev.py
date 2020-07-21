@@ -49,6 +49,9 @@ Pass flags to invocations of fx test:
 
 """
 
+VALID_TEST_TARGETS = [name for (name, _) in test_.TEST_GROUPS] + ['all']
+VALID_REGEN_TARGETS = [name for (name, _) in regen.REGEN_TARGETS] + ['all']
+
 
 def test(args):
     success = True
@@ -56,17 +59,23 @@ def test(args):
         if not args.no_regen:
             util.print_warning(
                 'explicit test targets provided, skipping regen...')
-        success = test_.test_explicit(
-            args.targets, not args.no_build, args.dry_run, args.interactive,
-            args.fx_test_args)
+        unknown_args = set(args.targets) - set(VALID_TEST_TARGETS)
+        if unknown_args:
+            util.print_err(
+                'Error: unknown test targets {}'.format(unknown_args))
+            print('use `fidldev test --help` to print list of valid targets')
+            sys.exit(1)
+        success = test_.test_explicit(args.targets, not args.no_build,
+                                      args.dry_run, args.interactive,
+                                      args.fx_test_args)
     else:
         changed_files = util.get_changed_files()
         if not args.no_regen:
             regen.regen_changed(changed_files, not args.no_build, args.dry_run)
             changed_files = util.get_changed_files()
-        success = test_.test_changed(
-            changed_files, not args.no_build, args.dry_run, args.interactive,
-            args.fx_test_args)
+        success = test_.test_changed(changed_files, not args.no_build,
+                                     args.dry_run, args.interactive,
+                                     args.fx_test_args)
         if args.dry_run:
             print_dryrun_warning()
     if not success:
@@ -75,6 +84,12 @@ def test(args):
 
 def regen_cmd(args):
     if args.targets:
+        unknown_args = set(args.targets) - set(VALID_REGEN_TARGETS)
+        if unknown_args:
+            util.print_err(
+                'Error: unknown regen targets {}'.format(unknown_args))
+            print('use `fidldev regen --help` to print list of valid targets')
+            sys.exit(1)
         regen.regen_explicit(args.targets, not args.no_build, args.dry_run)
     else:
         changed_files = util.get_changed_files()
@@ -84,10 +99,9 @@ def regen_cmd(args):
 
 
 def print_dryrun_warning():
-    print(
-        'NOTE: dry run is conservative and assumes that regen will '
-        'always change files. If goldens do not change during an actual '
-        'run, fewer tests/regen scripts may be run.')
+    print('NOTE: dry run is conservative and assumes that regen will '
+          'always change files. If goldens do not change during an actual '
+          'run, fewer tests/regen scripts may be run.')
 
 
 parser = argparse.ArgumentParser(
@@ -98,14 +112,13 @@ subparsers = parser.add_subparsers()
 
 test_parser = subparsers.add_parser("test", help="Test your FIDL changes")
 test_parser.set_defaults(func=test)
-test_targets = [name for (name, _) in test_.TEST_GROUPS] + ['all']
 test_parser.add_argument(
     'targets',
     metavar='target',
     nargs='*',
     help=
     "Manually specify targets to regen, where a target is one of {}. Omit positional arguments to test based on changed files"
-    .format(test_targets))
+    .format(VALID_TEST_TARGETS))
 test_parser.add_argument(
     "--dry-run",
     "-n",
@@ -140,14 +153,13 @@ test_parser.add_argument(
 
 regen_parser = subparsers.add_parser("regen", help="Run regen commands")
 regen_parser.set_defaults(func=regen_cmd)
-regen_targets = [name for (name, _) in regen.REGEN_TARGETS] + ['all']
 regen_parser.add_argument(
     'targets',
     metavar='target',
     nargs='*',
     help=
     "Manually specify targets to regen, where a target is one of {}. Omit positional arguments to regen based on changed files"
-    .format(regen_targets))
+    .format(VALID_REGEN_TARGETS))
 regen_parser.add_argument(
     "--dry-run",
     "-n",

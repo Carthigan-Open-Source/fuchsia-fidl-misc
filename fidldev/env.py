@@ -10,7 +10,7 @@ FUCHSIA_DIR = Path(os.environ["FUCHSIA_DIR"])
 assert FUCHSIA_DIR.exists()
 
 with open(FUCHSIA_DIR / ".fx-build-dir") as f:
-    BUILD_DIR = f.read().strip()
+    BUILD_DIR = os.path.join(FUCHSIA_DIR, f.read().strip())
 
 if sys.platform.startswith('linux'):
     PLATFORM = 'linux'
@@ -19,6 +19,3 @@ elif sys.platform == 'darwin':
 else:
     print("Unsupported platform: " + sys.platform)
     sys.exit(1)
-
-with open(FUCHSIA_DIR / (BUILD_DIR + '.zircon') / 'args.gn') as f:
-    MODE = 'asan' if 'asan' in f.read() else 'clang'

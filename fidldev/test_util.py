@@ -6,11 +6,10 @@ import env
 
 # mock out these environment consts before importing anything else
 MOCK_FUCHSIA_DIR = 'fuchsia_dir'
-MOCK_BUILD_DIR = 'out/default'
+MOCK_BUILD_DIR = 'fuchsia_dir/out/default'
 env.FUCHSIA_DIR = MOCK_FUCHSIA_DIR
 env.BUILD_DIR = MOCK_BUILD_DIR
 env.PLATFORM = 'linux'
-env.MODE = 'clang'
 
 import fidldev
 import util

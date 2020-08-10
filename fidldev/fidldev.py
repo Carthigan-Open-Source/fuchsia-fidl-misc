@@ -175,4 +175,10 @@ regen_parser.add_argument(
 
 if __name__ == '__main__':
     args = parser.parse_args()
+    try:
+        func = args.func
+    except AttributeError:
+        parser.print_help(sys.stderr)
+        sys.exit(1)
+    func(args)
     args.func(args)

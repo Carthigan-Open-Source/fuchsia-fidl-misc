@@ -87,7 +87,7 @@ TEST_GROUPS = [
         'go', (
             [endswith('test.json.go.golden'),
              startswith(util.GO_RUNTIME)],
-            [util.GO_TEST_TARGET, util.GO_CONFORMANCE_TEST_TARGET], None)),
+            util.GO_TEST_TARGETS + [util.GO_CONFORMANCE_TEST_TARGET], None)),
     (
         'rust', (
             [endswith('test.json.rs.golden'),

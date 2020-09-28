@@ -365,10 +365,7 @@ class TestFidlDevTest(unittest.TestCase):
         }
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
-        expected = {
-            util.GO_CONFORMANCE_TEST_TARGET,
-            util.GO_TEST_TARGET,
-        }
+        expected = {util.GO_CONFORMANCE_TEST_TARGET}.union(set(util.GO_TEST_TARGETS))
         self.assertEqual(len(actual), 1)
         self.assertTestsRun(actual[0], expected)
 

@@ -28,7 +28,13 @@ FIDLGEN_DART_TEST_TARGET = '//topaz/bin/fidlgen_dart'
 HLCPP_TEST_TARGET = '//sdk/lib/fidl'
 LLCPP_TEST_TARGET = '//src/lib/fidl/llcpp'
 C_TEST_TARGET = '//src/lib/fidl/c'
-GO_TEST_TARGET = 'go_fidl_test'
+# these tests can't be consolidated under a GN label, because all third_party/go
+# tests are located under //third_party/go
+GO_TEST_TARGETS = [
+    'go-fidl-tests',
+    'go_extended_fidl_test',
+    'go_unsafevalue_test',
+]
 RUST_TEST_TARGET = '//src/lib/fidl/rust'
 DART_TEST_TARGET = 'fidl_bindings_test'
 GIDL_TEST_TARGET = '//tools/fidl/gidl'
@@ -46,7 +52,7 @@ GO_RUNTIME = 'third_party/go/src/syscall/zx/fidl'
 RUST_RUNTIME = 'src/lib/fidl/rust'
 DART_RUNTIME = 'topaz/public/dart/fidl/lib'
 
-BUILD_FIDLC = ['fx', 'build', 'zircon/tools']
+BUILD_FIDLC = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidlc']
 BUILD_FIDLC_TESTS = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidl-compiler']
 BUILD_FIDLGEN = ['fx', 'build', 'tools/fidl']
 BUILD_FIDLGEN_DART = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidlgen_dart']

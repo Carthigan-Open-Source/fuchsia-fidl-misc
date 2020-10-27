@@ -410,6 +410,30 @@ class TestFidlDevTest(unittest.TestCase):
         self.assertEqual(len(actual), 1)
         self.assertTestsRun(actual[0], expected)
 
+    def test_extra_flags(self):
+        mocks = {
+            'get_changed_files': [[
+                'zircon/tools/fidl/lib/parser.cc',
+                'topaz/public/dart/fidl/lib/src/types.dart',
+            ]]
+        }
+        command = [
+            'test', '--no-build', '--no-regen', '--fx-test-args=-ov',
+            '--gtest_filter=\'EnumsTests.*\''
+        ]
+        actual = get_commands(mocks, command)
+
+        self.assertEqual(len(actual), 2)
+        self.assertEqual(
+            actual[0],
+            'fuchsia_dir/out/default/host_x64/fidl-compiler --gtest_filter=\'EnumsTests.*\''
+        )
+        self.assertEqual(actual[1][0], 'fx')
+        self.assertEqual(actual[1][1], 'test')
+        self.assertEqual(actual[1][2], '-ov')
+        self.assertEqual(actual[1][3], '--no-build')
+        self.assertEqual(actual[1][4], 'fidl_bindings_test')
+
     def assertTestsRun(self, raw_command, expected):
         self.assertEqual(raw_command[0], 'fx')
         self.assertEqual(raw_command[1], 'test')

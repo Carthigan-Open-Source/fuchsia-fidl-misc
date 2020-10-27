@@ -117,31 +117,31 @@ TEST_GROUPS = [
 ]
 
 
-def test_explicit(targets, build_first, dry_run, interactive, fx_test_args):
-    """ Test an explicit set of test groups """
+def test_explicit(targets):
+    """ Return an explicit set of test groups """
     tests = []
     for name, test in TEST_GROUPS:
         if name in targets or 'all' in targets:
             tests.append(test)
-    return run_tests(tests, build_first, dry_run, interactive, fx_test_args)
+    return tests
 
 
-def test_changed(
-        changed_files, build_first, dry_run, interactive, fx_test_args):
-    """ Test relevant test groups given a set of changed files """
+def test_changed(changed_files):
+    """ Return relevant test groups given a set of changed files """
     tests = []
     for _, test in TEST_GROUPS:
         (predicates, _, _) = test
         for file_ in changed_files:
             if any(p(file_) for p in predicates):
                 tests.append(test)
-    return run_tests(tests, build_first, dry_run, interactive, fx_test_args)
+    return tests
 
 
-def run_tests(tests, build_first, dry_run, interactive, fx_test_args):
+def run_tests(tests, build_first, dry_run, interactive, fx_test_args,
+              gtest_filter):
     already_built = set()
     test_targets = set()
-    manual_tests = set()
+    test_fidlc = False
     for name, targets, build in tests:
         if build_first and build is not None and tuple(
                 build) not in already_built:
@@ -149,21 +149,25 @@ def run_tests(tests, build_first, dry_run, interactive, fx_test_args):
             util.run(build, dry_run, exit_on_failure=True)
 
         for target in targets:
-            if is_manual_test(target):
-                manual_tests.add(target)
+            if target == util.TEST_FIDLC:
+                test_fidlc = True
             else:
                 test_targets.add(target)
 
-    manual_tests = list(manual_tests)
     test_targets = list(test_targets)
     if interactive:
         print('all tests: ')
         pprint.pprint(manual_tests + test_targets)
-        manual_tests = interactive_filter(manual_tests)
+        if test_fidlc:
+            if input('run {}? (Y/n)'.format(util.TEST_FIDLC)) == 'n':
+                test_fidlc = False
         test_targets = interactive_filter(test_targets)
 
     success = True
-    for cmd in manual_tests:
+    if test_fidlc:
+        cmd = util.TEST_FIDLC
+        if gtest_filter:
+            cmd += f' --gtest_filter={gtest_filter}'
         success = success and util.run(cmd, dry_run)
         # print test line that can be copied into a commit message
         # the absolute FUCHSIA_DIR paths are stripped for readability and
@@ -192,15 +196,3 @@ def interactive_filter(test_targets):
             continue
         filtered.append(test)
     return filtered
-
-
-def is_manual_test(test):
-    """
-    Return whether this is meant to be called with fx test or used as a
-    standalone test command.
-    """
-    # currently fidlc is the only test that doesn't use fx test, since it
-    # uses some fidlc/fidl-compiler-test binary that is not built with the
-    # usual build commands (like fx build zircon/tools, fx ninja -C out/default
-    # host_x64/fidlc)
-    return test == util.TEST_FIDLC

@@ -45,7 +45,12 @@ Check which tests should be run:
 
 Pass flags to invocations of fx test:
 
-    fidldev test --fx-test-args "-v -o --dry"
+    fidldev test --fx-test-args="-v -o --dry"
+
+
+Pass a gtest_filter to fidlc test:
+
+    fidldev test --gtest_filter 'EnumsTests.*'
 
 """
 
@@ -65,19 +70,19 @@ def test(args):
                 'Error: unknown test targets {}'.format(unknown_args))
             print('use `fidldev test --help` to print list of valid targets')
             sys.exit(1)
-        success = test_.test_explicit(args.targets, not args.no_build,
-                                      args.dry_run, args.interactive,
-                                      args.fx_test_args)
+        tests = test_.test_explicit(args.targets)
     else:
         changed_files = util.get_changed_files()
         if not args.no_regen:
             regen.regen_changed(changed_files, not args.no_build, args.dry_run)
             changed_files = util.get_changed_files()
-        success = test_.test_changed(changed_files, not args.no_build,
-                                     args.dry_run, args.interactive,
-                                     args.fx_test_args)
+        tests = test_.test_changed(changed_files)
         if args.dry_run:
             print_dryrun_warning()
+
+    success = test_.run_tests(tests, not args.no_build, args.dry_run,
+                              args.interactive, args.fx_test_args,
+                              args.gtest_filter)
     if not success:
         sys.exit(1)
 
@@ -149,6 +154,10 @@ test_parser.add_argument(
     help=
     "Extra flags and arguments to pass to any invocations of fx test. The flag value is passed verbatim. By default, only '-v' is used.",
     default='-v',
+)
+test_parser.add_argument(
+    "--gtest_filter",
+    help="Pass a gtest filter to fidlc tests"
 )
 
 regen_parser = subparsers.add_parser("regen", help="Run regen commands")

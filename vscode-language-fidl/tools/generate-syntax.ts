@@ -339,6 +339,10 @@ const TYPE_CONSTRUCTOR = recursive_group(
   )
 );
 
+const STRICTNESS = optional(one_of("strict", "flexible"));
+
+const RESOURCENESS = optional("resource");
+
 // Checks
 
 COMPOUND_IDENTIFIER.assert("foo");
@@ -415,6 +419,7 @@ const tmLanguage: TmLanguage = {
     block({
       name: "meta.enum-block",
       begin: seq(
+        STRICTNESS,
         keyword("enum"),
         LOCAL_TYPE,
         optional(seq(separator(":"), TYPE_CONSTRUCTOR)),
@@ -428,6 +433,7 @@ const tmLanguage: TmLanguage = {
     block({
       name: "meta.bits-block",
       begin: seq(
+        STRICTNESS,
         keyword("bits"),
         LOCAL_TYPE,
         optional(seq(separator(":"), TYPE_CONSTRUCTOR)),
@@ -440,7 +446,7 @@ const tmLanguage: TmLanguage = {
     // Struct
     block({
       name: "meta.struct-block",
-      begin: seq(keyword("struct"), LOCAL_TYPE, "{"),
+      begin: seq(RESOURCENESS, keyword("struct"), LOCAL_TYPE, "{"),
       end: "}",
       patterns: [include("struct-member"), include("comments")]
     }),
@@ -448,7 +454,7 @@ const tmLanguage: TmLanguage = {
     // Table
     block({
       name: "meta.table-block",
-      begin: seq(keyword("table"), LOCAL_TYPE, "{"),
+      begin: seq(RESOURCENESS, keyword("table"), LOCAL_TYPE, "{"),
       end: "}",
       patterns: [include("table-member"), include("comments")]
     }),
@@ -456,7 +462,13 @@ const tmLanguage: TmLanguage = {
     // Union and XUnion
     block({
       name: "meta.union-block",
-      begin: seq(one_of(keyword("union"), keyword("xunion")), LOCAL_TYPE, "{"),
+      begin: seq(
+        STRICTNESS,
+        RESOURCENESS,
+        keyword("union"),
+        LOCAL_TYPE,
+        "{"
+      ),
       end: "}",
       patterns: [include("union-member"), include("comments")]
     })

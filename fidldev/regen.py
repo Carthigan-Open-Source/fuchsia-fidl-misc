@@ -5,7 +5,7 @@ import util
 FIDLC_REGEN = 'zircon/tools/fidl/testdata/regen.sh'
 FIDLGEN_REGEN = 'garnet/go/src/fidl/compiler/backend/typestest/regen.sh'
 FIDLDOC_REGEN = 'REGENERATE_GOLDENS_FOLDER=$FUCHSIA_DIR/tools/fidl/fidldoc/src/templates/markdown/testdata fx test host_x64/fidldoc_bin_test -- golden_test'
-FIDLGEN_DART_REGEN = 'topaz/bin/fidlgen_dart/regen.sh'
+FIDLGEN_DART_REGEN = 'tools/fidl/fidlgen_dart/regen.sh'
 GO_BINDINGS_REGEN = 'third_party/go/regen-fidl'
 
 
@@ -116,4 +116,7 @@ def regen_changed(changed_files, build_first, dry_run):
 
 
 def is_in_fidlgen_backend(path):
-    return any(path.startswith(b) for b in util.FIDLGEN_BACKEND_DIRS)
+    # dart has its own regen file, so exclude it from this check
+    excluding_dart = [
+        p for p in util.FIDLGEN_BACKEND_DIRS if p != util.FIDLGEN_DART_DIR]
+    return any(path.startswith(b) for b in excluding_dart)

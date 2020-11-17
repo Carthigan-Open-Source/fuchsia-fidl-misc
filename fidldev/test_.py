@@ -46,10 +46,6 @@ TEST_GROUPS = [
             [startswith(util.FIDLDOC_DIR), startswith(util.FIDLGEN_GOLDENS_DIR)],
             [util.FIDLDOC_DIR], None)),
     (
-        'fidlgen_dart', (
-            [startswith(util.FIDLGEN_DART_DIR)],
-            [util.FIDLGEN_DART_TEST_TARGET], util.BUILD_FIDLGEN_DART)),
-    (
         'hlcpp', (
             [
                 endswith('test.json.cc.golden'),
@@ -157,7 +153,10 @@ def run_tests(tests, build_first, dry_run, interactive, fx_test_args,
     test_targets = list(test_targets)
     if interactive:
         print('all tests: ')
-        pprint.pprint(manual_tests + test_targets)
+        if test_fidlc:
+            print(util.TEST_FIDLC)
+        pprint.pprint(test_targets)
+
         if test_fidlc:
             if input('run {}? (Y/n)'.format(util.TEST_FIDLC)) == 'n':
                 test_fidlc = False

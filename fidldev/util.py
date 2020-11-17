@@ -10,11 +10,12 @@ FIDLC_DIR = 'zircon/tools/fidl'
 FIDLGEN_DIR = 'garnet/go/src/fidl'
 FIDLGEN_GOLDENS_DIR = 'garnet/go/src/fidl/compiler/backend/goldens'
 FIDLDOC_DIR = 'tools/fidl/fidldoc'
-FIDLGEN_DART_DIR = 'topaz/bin/fidlgen_dart'
+FIDLGEN_DART_DIR = 'tools/fidl/fidlgen_dart'
 FIDLGEN_GO_DIR = 'tools/fidl/fidlgen_go'
 FIDLGEN_BACKEND_DIRS = [
     FIDLGEN_DIR,
     'tools/fidl/fidlgen_llcpp',
+    FIDLGEN_DART_DIR,
     FIDLGEN_GO_DIR,
     'tools/fidl/fidlgen_hlcpp',
     'tools/fidl/fidlgen_libfuzzer',
@@ -24,7 +25,6 @@ FIDLGEN_BACKEND_DIRS = [
 
 TEST_FIDLC = os.path.join(BUILD_DIR, 'host_x64/fidl-compiler')
 FIDLGEN_TEST_TARGETS = FIDLGEN_BACKEND_DIRS
-FIDLGEN_DART_TEST_TARGET = '//topaz/bin/fidlgen_dart'
 HLCPP_TEST_TARGET = '//sdk/lib/fidl'
 LLCPP_TEST_TARGET = '//src/lib/fidl/llcpp'
 C_TEST_TARGET = '//src/lib/fidl/c'
@@ -36,7 +36,7 @@ GO_TEST_TARGETS = [
     'go_unsafevalue_test',
 ]
 RUST_TEST_TARGET = '//src/lib/fidl/rust'
-DART_TEST_TARGET = 'fidl_bindings_test'
+DART_TEST_TARGET = '//src/lib/fidl/dart'
 GIDL_TEST_TARGET = '//tools/fidl/gidl'
 
 HLCPP_CONFORMANCE_TEST_TARGET = 'conformance_test'
@@ -50,7 +50,7 @@ LLCPP_RUNTIME = 'src/lib/fidl/llcpp'
 C_RUNTIME = 'zircon/system/ulib/fidl'
 GO_RUNTIME = 'third_party/go/src/syscall/zx/fidl'
 RUST_RUNTIME = 'src/lib/fidl/rust'
-DART_RUNTIME = 'topaz/public/dart/fidl/lib'
+DART_RUNTIME = 'sdk/dart/fidl'
 
 BUILD_FIDLC = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidlc']
 BUILD_FIDLC_TESTS = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidl-compiler']

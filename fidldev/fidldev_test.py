@@ -170,7 +170,7 @@ class TestFidlDevRegen(unittest.TestCase):
     def test_fidlgen_dart_changed(self):
         mocks = {
             'get_changed_files':
-                itertools.repeat(['topaz/bin/fidlgen_dart/fidlgen_dart.go'])
+                itertools.repeat(['tools/fidl/fidlgen_dart/fidlgen_dart.go'])
         }
         command = ['regen']
         expected = [
@@ -291,38 +291,6 @@ class TestFidlDevTest(unittest.TestCase):
         self.assertEqual(len(actual), 1)
         self.assertTestsRun(actual[0], expected)
 
-    def test_fidlgen_dart_changed(self):
-        mocks = {
-            'get_changed_files': [[
-                'topaz/bin/fidlgen_dart/backend/ir/ir.go',
-            ]]
-        }
-        command = ['test', '--no-regen']
-        actual = get_commands(mocks, command)
-        expected = {util.FIDLGEN_DART_TEST_TARGET}
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(actual[0], util.BUILD_FIDLGEN_DART)
-        self.assertTestsRun(actual[1], expected)
-
-    def test_fidlgen_dart_golden_changed(self):
-        mocks = {
-            'get_changed_files':
-                [
-                    [
-                        'topaz/bin/fidlgen_dart/goldens/handles.test.json_async.dart.golden',
-                    ]
-                ]
-        }
-        command = ['test', '--no-regen']
-        actual = get_commands(mocks, command)
-        expected = {
-            util.DART_TEST_TARGET,
-            util.FIDLGEN_DART_TEST_TARGET,
-        }
-        self.assertEqual(len(actual), 2)
-        self.assertEqual(actual[0], util.BUILD_FIDLGEN_DART)
-        self.assertTestsRun(actual[1], expected)
-
     def test_c_runtime_changed(self):
         mocks = {
             'get_changed_files': [[
@@ -374,8 +342,8 @@ class TestFidlDevTest(unittest.TestCase):
             'get_changed_files':
                 [
                     [
-                        'topaz/public/dart/fidl/lib/src/types.dart',
-                        'topaz/public/dart/fidl/lib/src/message.dart',
+                        'sdk/dart/fidl/lib/src/types.dart',
+                        'sdk/dart/fidl/lib/src/message.dart',
                     ]
                 ]
         }
@@ -414,7 +382,7 @@ class TestFidlDevTest(unittest.TestCase):
         mocks = {
             'get_changed_files': [[
                 'zircon/tools/fidl/lib/parser.cc',
-                'topaz/public/dart/fidl/lib/src/types.dart',
+                'sdk/dart/fidl/lib/src/types.dart',
             ]]
         }
         command = [
@@ -432,7 +400,7 @@ class TestFidlDevTest(unittest.TestCase):
         self.assertEqual(actual[1][1], 'test')
         self.assertEqual(actual[1][2], '-ov')
         self.assertEqual(actual[1][3], '--no-build')
-        self.assertEqual(actual[1][4], 'fidl_bindings_test')
+        self.assertEqual(actual[1][4], util.DART_TEST_TARGET)
 
     def assertTestsRun(self, raw_command, expected):
         self.assertEqual(raw_command[0], 'fx')

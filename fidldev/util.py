@@ -36,7 +36,7 @@ GO_TEST_TARGETS = [
     'go_unsafevalue_test',
 ]
 RUST_TEST_TARGET = '//src/lib/fidl/rust'
-DART_TEST_TARGET = '//src/lib/fidl/dart'
+DART_TEST_TARGET = '//src/tests/fidl/dart_bindings_test'
 GIDL_TEST_TARGET = '//tools/fidl/gidl'
 
 HLCPP_CONFORMANCE_TEST_TARGET = 'conformance_test'

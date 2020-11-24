@@ -25,7 +25,7 @@ Explicitly specify regen scripts:
 
 Check which regen commands should be run:
 
-    fidldev regen --dry-run --no-build
+    fidldev regen --dry-run
 
 Run tests based on changed files in the current repo:
 
@@ -41,12 +41,11 @@ Interactively filter test targets:
 
 Check which tests should be run:
 
-    fidldev test --dry-run --no-build --no-regen
+    fidldev test --dry-run --no-regen
 
 Pass flags to invocations of fx test:
 
     fidldev test --fx-test-args="-v -o --dry"
-
 
 Pass a gtest_filter to fidlc test:
 
@@ -55,7 +54,7 @@ Pass a gtest_filter to fidlc test:
 """
 
 VALID_TEST_TARGETS = [name for (name, _) in test_.TEST_GROUPS] + ['all']
-VALID_REGEN_TARGETS = [name for (name, _) in regen.REGEN_TARGETS] + ['all']
+VALID_REGEN_TARGETS = regen.REGEN_TARGETS + ['all']
 
 
 def test(args):
@@ -74,13 +73,13 @@ def test(args):
     else:
         changed_files = util.get_changed_files()
         if not args.no_regen:
-            regen.regen_changed(changed_files, not args.no_build, args.dry_run)
+            regen.regen_changed(changed_files, args.dry_run)
             changed_files = util.get_changed_files()
         tests = test_.test_changed(changed_files)
         if args.dry_run:
             print_dryrun_warning()
 
-    success = test_.run_tests(tests, not args.no_build, args.dry_run,
+    success = test_.run_tests(tests, args.dry_run,
                               args.interactive, args.fx_test_args,
                               args.gtest_filter)
     if not success:
@@ -95,10 +94,10 @@ def regen_cmd(args):
                 'Error: unknown regen targets {}'.format(unknown_args))
             print('use `fidldev regen --help` to print list of valid targets')
             sys.exit(1)
-        regen.regen_explicit(args.targets, not args.no_build, args.dry_run)
+        regen.regen_explicit(args.targets, args.dry_run)
     else:
         changed_files = util.get_changed_files()
-        regen.regen_changed(changed_files, not args.no_build, args.dry_run)
+        regen.regen_changed(changed_files, args.dry_run)
         if args.dry_run:
             print_dryrun_warning()
 
@@ -128,12 +127,6 @@ test_parser.add_argument(
     "--dry-run",
     "-n",
     help="Print out test commands without running",
-    action="store_true",
-)
-test_parser.add_argument(
-    "--no-build",
-    "-b",
-    help="Don't rebuild targets used for testing",
     action="store_true",
 )
 test_parser.add_argument(
@@ -173,12 +166,6 @@ regen_parser.add_argument(
     "--dry-run",
     "-n",
     help="Print out commands without running them",
-    action="store_true",
-)
-regen_parser.add_argument(
-    "--no-build",
-    "-b",
-    help="Don't rebuild targets used for regen",
     action="store_true",
 )
 

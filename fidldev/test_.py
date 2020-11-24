@@ -16,14 +16,12 @@ def endswith(suffix):
 #   (NAME, (PREDICATES, TARGETS, BUILD COMMAND))
 # where:
 #   - NAME is a name for the group of tests. This name is used to explicitly
-#     invoke this test group on the command line (e.g. fidldev test foo would call
-#     fx test on the TARGETS for group foo)
+#     invoke this test group on the command line (e.g. fidldev test foo would
+#     call fx test on the TARGETS for group foo)
 #   - PREDICATES is a list of predicates P such that P(file) returns true if the
 #     test group should run when |file| is changed
 #   - TARGETS is a list of test names as supported by `fx test`, e.g.
-#     fully-formed Fuchsia Package URLs, package names, or directories. Standalone
-#     or non fx test commands can be provided, but they must be specified as manual
-#     (see is_manual_test)
+#     fully-formed Fuchsia Package URLs, package names, or directories.
 #   - BUILD COMMAND is any command that should be run prior to running the test
 #     group. It can be None if no build step is required, and is skipped if the
 #     --no-build flag is passed in. It currently needs to be a List - run_tests
@@ -31,7 +29,12 @@ def endswith(suffix):
 TEST_GROUPS = [
     (
         'fidlc', (
-            [startswith('zircon/tools/fidl')], [util.TEST_FIDLC],
+            [
+                startswith('zircon/tools/fidl'),
+                startswith(util.FIDL_TESTDATA_DIR),
+                startswith(util.goldens_dir('fidlc')),
+            ],
+            [util.TEST_FIDLC, util.FIDLC_GOLDEN_TEST_TARGET],
             util.BUILD_FIDLC_TESTS)),
 
     # it's possible to be more selective on which changes map to which tests,
@@ -39,27 +42,28 @@ TEST_GROUPS = [
     # check.
     (
         'fidlgen', (
-            [startswith(p) for p in util.FIDLGEN_BACKEND_DIRS],
+            [
+                *[startswith(p) for p in util.ALL_FIDLGEN_DIRS], 
+                startswith(util.FIDL_TESTDATA_DIR)
+            ],
             util.FIDLGEN_TEST_TARGETS, None)),
     (
         'fidldoc', (
-            [startswith(util.FIDLDOC_DIR), startswith(util.FIDLGEN_GOLDENS_DIR)],
+            [startswith(util.FIDLDOC_DIR), startswith(util.FIDL_TESTDATA_DIR)],
             [util.FIDLDOC_DIR], None)),
     (
         'hlcpp', (
             [
-                endswith('test.json.cc.golden'),
-                endswith('test.json.h.golden'),
-                endswith('test.tables.c.golden'),
+                startswith(util.goldens_dir('fidlgen_hlcpp')),
+                endswith('.tables.c.golden'),
                 startswith(util.HLCPP_RUNTIME),
                 startswith(util.C_RUNTIME),
             ], [util.HLCPP_TEST_TARGET], None)),
     (
         'llcpp', (
             [
-                endswith('test.json.llcpp.cc.golden'),
-                endswith('test.json.llcpp.h.golden'),
-                endswith('test.tables.c.golden'),
+                startswith(util.goldens_dir('fidlgen_llcpp')),
+                endswith('.tables.c.golden'),
                 startswith(util.LLCPP_RUNTIME),
                 startswith(util.C_RUNTIME)
             ], [util.LLCPP_TEST_TARGET], None)),
@@ -70,7 +74,7 @@ TEST_GROUPS = [
             # goldens. Since we can't do this for C, we look at the coding table goldens
             # and the c_generator instead.
             [
-                endswith('test.tables.c.golden'),
+                endswith('.tables.c.golden'),
                 startswith('zircon/tools/fidl/include/fidl/c_generator.h'),
                 startswith('zircon/tools/fidl/lib/c_generator.cc'),
                 startswith(util.C_RUNTIME),
@@ -81,20 +85,25 @@ TEST_GROUPS = [
             None)),
     (
         'go', (
-            [endswith('test.json.go.golden'),
-             startswith(util.GO_RUNTIME)],
+            [
+                startswith(util.goldens_dir('fidlgen_go')),
+                startswith(util.GO_RUNTIME)
+            ],
             util.GO_TEST_TARGETS + [util.GO_CONFORMANCE_TEST_TARGET], None)),
     (
         'rust', (
-            [endswith('test.json.rs.golden'),
-             startswith(util.RUST_RUNTIME)], [util.RUST_TEST_TARGET], None)),
+            [
+                startswith(util.goldens_dir('fidlgen_rust')),
+                startswith(util.RUST_RUNTIME)
+            ],
+            [util.RUST_TEST_TARGET], None)),
     (
         'dart', (
             [
-                endswith('test.json_async.dart.golden'),
-                endswith('test.json_test.dart.golden'),
+                startswith(util.goldens_dir('fidlgen_dart')),
                 startswith(util.DART_RUNTIME)
-            ], [util.DART_TEST_TARGET], None)),
+            ],
+            [util.DART_TEST_TARGET], None)),
     (
         'gidl',
         (
@@ -133,14 +142,12 @@ def test_changed(changed_files):
     return tests
 
 
-def run_tests(tests, build_first, dry_run, interactive, fx_test_args,
-              gtest_filter):
+def run_tests(tests, dry_run, interactive, fx_test_args, gtest_filter):
     already_built = set()
     test_targets = set()
     test_fidlc = False
     for name, targets, build in tests:
-        if build_first and build is not None and tuple(
-                build) not in already_built:
+        if build is not None and tuple(build) not in already_built:
             already_built.add(tuple(build))
             util.run(build, dry_run, exit_on_failure=True)
 
@@ -162,6 +169,8 @@ def run_tests(tests, build_first, dry_run, interactive, fx_test_args,
                 test_fidlc = False
         test_targets = interactive_filter(test_targets)
 
+    test_targets.sort()
+
     success = True
     if test_fidlc:
         cmd = util.TEST_FIDLC
@@ -175,8 +184,6 @@ def run_tests(tests, build_first, dry_run, interactive, fx_test_args,
 
     if test_targets:
         cmd = ['fx', 'test'] + fx_test_args.split()
-        if not build_first:
-            cmd.append('--no-build')
         # group all tests into a single `fx test` invocation so that the summary
         # prints all results
         cmd.extend(test_targets)

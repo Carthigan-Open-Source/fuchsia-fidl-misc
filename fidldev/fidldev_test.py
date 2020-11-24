@@ -20,10 +20,7 @@ class TestFidlDevRegen(unittest.TestCase):
                 itertools.repeat(['zircon/tools/fidl/lib/flat_ast.cc']),
         }
         command = ['regen']
-        expected = [
-            util.BUILD_FIDLC,
-            regen.path_to_regen_command(regen.FIDLC_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidl']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
     def test_ir_changed(self):
@@ -33,23 +30,12 @@ class TestFidlDevRegen(unittest.TestCase):
                     ['zircon/tools/fidl/lib/parser.cc'],
                     [
                         'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.json.golden'
-                    ],
-                    [
-                        'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.json.golden'
+                        'tools/fidl/fidlc/goldens/bits.json.golden'
                     ],
                 ]
         }
         command = ['regen']
-        expected = [
-            util.BUILD_FIDLC,
-            regen.path_to_regen_command(regen.FIDLC_REGEN), util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-            regen.FIDLDOC_REGEN,
-            util.BUILD_FIDLGEN_DART,
-            regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN)
-        ]
+        expected = [['fx', 'regen-goldens', 'fidl']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
     def test_tables_changed(self):
@@ -59,19 +45,12 @@ class TestFidlDevRegen(unittest.TestCase):
                     ['zircon/tools/fidl/lib/parser.cc'],
                     [
                         'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.tables.c.golden'
-                    ],
-                    [
-                        'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.tables.c.golden'
+                        'tools/fidl/fidlc/goldens/bits.tables.c.golden'
                     ],
                 ]
         }
         command = ['regen']
-        expected = [
-            util.BUILD_FIDLC,
-            regen.path_to_regen_command(regen.FIDLC_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidl']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
     def test_go_goldens_changed(self):
@@ -81,53 +60,15 @@ class TestFidlDevRegen(unittest.TestCase):
                     ['zircon/tools/fidl/lib/parser.cc'],
                     [
                         'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.json.golden'
-                    ],
-                    [
-                        'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.json.golden',
-                        'garnet/go/src/fidl/compiler/backend/goldens/union.test.json.go.golden'
+                        'tools/fidl/fidlc/goldens/bits.json.golden',
+                        'tools/fidl/fidlgen_go/goldens/union.go.golden'
                     ],
                 ]
         }
         command = ['regen']
         expected = [
-            util.BUILD_FIDLC,
-            regen.path_to_regen_command(regen.FIDLC_REGEN),
-            util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-            regen.FIDLDOC_REGEN,
-            util.BUILD_FIDLGEN_DART,
-            regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
-            regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
-        ]
-        self.assertListEqual(get_commands(mocks, command), expected)
-
-    def test_rust_goldens_changed(self):
-        mocks = {
-            'get_changed_files':
-                [
-                    ['zircon/tools/fidl/lib/parser.cc'],
-                    [
-                        'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.json.golden'
-                    ],
-                    [
-                        'zircon/tools/fidl/lib/parser.cc',
-                        'zircon/tools/fidl/goldens/bits.test.json.golden',
-                        'garnet/go/src/fidl/compiler/backend/goldens/union.test.json.rs.golden'
-                    ],
-                ]
-        }
-        command = ['regen']
-        expected = [
-            util.BUILD_FIDLC,
-            regen.path_to_regen_command(regen.FIDLC_REGEN),
-            util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-            regen.FIDLDOC_REGEN,
-            util.BUILD_FIDLGEN_DART,
-            regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
+            ['fx', 'regen-goldens', 'fidl'],
+            ['fx', 'exec', regen.GO_BINDINGS_REGEN]
         ]
         self.assertListEqual(get_commands(mocks, command), expected)
 
@@ -137,24 +78,17 @@ class TestFidlDevRegen(unittest.TestCase):
                 itertools.repeat(['tools/fidl/fidlgen_go/ir/ir.go'])
         }
         command = ['regen']
-        expected = [
-            util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-            regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidlgen_go']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
-    def test_fidlgen_changed(self):
+    def test_fidlgen_syzkaller_changed(self):
         mocks = {
             'get_changed_files':
                 itertools.repeat(
                     ['tools/fidl/fidlgen_syzkaller/templates/struct.tmpl.go'])
         }
         command = ['regen']
-        expected = [
-            util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidlgen_syzkaller']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
     def test_fidldoc_changed(self):
@@ -164,7 +98,7 @@ class TestFidlDevRegen(unittest.TestCase):
                     ['tools/fidl/fidldoc/src/fidljson.rs'])
         }
         command = ['regen']
-        expected = [regen.FIDLDOC_REGEN]
+        expected = [['fx', 'regen-goldens', 'fidldoc']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
     def test_fidlgen_dart_changed(self):
@@ -173,43 +107,17 @@ class TestFidlDevRegen(unittest.TestCase):
                 itertools.repeat(['tools/fidl/fidlgen_dart/fidlgen_dart.go'])
         }
         command = ['regen']
-        expected = [
-            util.BUILD_FIDLGEN_DART,
-            regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidlgen_dart']]
         self.assertListEqual(get_commands(mocks, command), expected)
 
     def test_regen_all(self):
         command = ['regen', 'all']
-        expected = [
-            util.BUILD_FIDLC,
-            regen.path_to_regen_command(regen.FIDLC_REGEN),
-            util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-            regen.FIDLDOC_REGEN,
-            util.BUILD_FIDLGEN_DART,
-            regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
-            regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
-        ]
-        self.assertListEqual(get_commands({}, command), expected)
-
-    def test_regen_no_build(self):
-        command = ['regen', 'all', '--no-build']
-        expected = [
-            regen.path_to_regen_command(regen.FIDLC_REGEN),
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-            regen.FIDLDOC_REGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_DART_REGEN),
-            regen.path_to_regen_command(regen.GO_BINDINGS_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidl']]
         self.assertListEqual(get_commands({}, command), expected)
 
     def test_regen_fidlgen(self):
         command = ['regen', 'fidlgen']
-        expected = [
-            util.BUILD_FIDLGEN,
-            regen.path_to_regen_command(regen.FIDLGEN_REGEN),
-        ]
+        expected = [['fx', 'regen-goldens', 'fidlgen']]
         self.assertListEqual(get_commands({}, command), expected)
 
 
@@ -223,38 +131,39 @@ class TestFidlDevTest(unittest.TestCase):
     def test_fidlc_changed(self):
         mocks = {'get_changed_files': [['zircon/tools/fidl/lib/parser.cc']]}
         command = ['test', '--no-regen']
-        expected = [util.BUILD_FIDLC_TESTS, util.TEST_FIDLC]
-        self.assertListEqual(get_commands(mocks, command), expected)
+        expected = [
+            util.BUILD_FIDLC_TESTS,
+            util.TEST_FIDLC,
+            {util.FIDLC_GOLDEN_TEST_TARGET},
+        ]
+        actual = get_commands(mocks, command)
+        self.assertEqual(len(actual), 3)
+        self.assertEqual(actual[0], expected[0])
+        self.assertEqual(actual[1], expected[1])
+        self.assertTestsRun(actual[2], expected[2])
 
     def test_ir_changed_zircon(self):
         mocks = {
             'get_changed_files':
-                [['zircon/tools/fidl/goldens/bits.test.json.golden']]
+                [['tools/fidl/fidlc/goldens/bits.json.golden']]
         }
         command = ['test', '--no-regen']
-        expected = [util.BUILD_FIDLC_TESTS, util.TEST_FIDLC]
-        self.assertListEqual(get_commands(mocks, command), expected)
-
-    def test_ir_changed(self):
-        mocks = {
-            'get_changed_files':
-                [
-                    [
-                        'garnet/go/src/fidl/compiler/backend/goldens/struct.test.json',
-                    ]
-                ]
-        }
-        command = ['test', '--no-regen']
+        expected = [
+            util.BUILD_FIDLC_TESTS,
+            util.TEST_FIDLC,
+            {util.FIDLC_GOLDEN_TEST_TARGET},
+        ]
         actual = get_commands(mocks, command)
-        expected = set(util.FIDLGEN_TEST_TARGETS) | {util.FIDLDOC_DIR}
-        self.assertEqual(len(actual), 1)
-        self.assertTestsRun(actual[0], expected)
+        self.assertEqual(len(actual), 3)
+        self.assertEqual(actual[0], expected[0])
+        self.assertEqual(actual[1], expected[1])
+        self.assertTestsRun(actual[2], expected[2])
 
     def test_fidlgen_util_changed(self):
         mocks = {
             'get_changed_files':
                 [[
-                    'garnet/go/src/fidl/compiler/backend/types/types.go',
+                    'tools/fidl/lib/fidlgen/types/types.go',
                 ]]
         }
         command = ['test', '--no-regen']
@@ -281,13 +190,13 @@ class TestFidlDevTest(unittest.TestCase):
             'get_changed_files':
                 [
                     [
-                        'garnet/go/src/fidl/compiler/backend/goldens/union.test.json.cc.golden',
+                        'tools/fidl/fidlgen_hlcpp/goldens/union.cc.golden',
                     ]
                 ]
         }
         command = ['test', '--no-regen']
         actual = get_commands(mocks, command)
-        expected = set(util.FIDLGEN_TEST_TARGETS) | {util.HLCPP_TEST_TARGET, util.FIDLDOC_DIR}
+        expected = set(util.FIDLGEN_TEST_TARGETS) | {util.HLCPP_TEST_TARGET}
         self.assertEqual(len(actual), 1)
         self.assertTestsRun(actual[0], expected)
 
@@ -311,7 +220,7 @@ class TestFidlDevTest(unittest.TestCase):
         mocks = {
             'get_changed_files':
                 [[
-                    'zircon/tools/fidl/goldens/union.test.tables.c.golden',
+                    'tools/fidl/fidlc/goldens/union.tables.c.golden',
                 ]]
         }
         command = ['test', '--no-regen']
@@ -320,6 +229,7 @@ class TestFidlDevTest(unittest.TestCase):
             util.HLCPP_TEST_TARGET,
             util.LLCPP_TEST_TARGET,
             util.C_TEST_TARGET,
+            util.FIDLC_GOLDEN_TEST_TARGET,
         }
         self.assertEqual(actual[1], util.TEST_FIDLC)
         self.assertTestsRun(actual[2], expected)
@@ -386,21 +296,22 @@ class TestFidlDevTest(unittest.TestCase):
             ]]
         }
         command = [
-            'test', '--no-build', '--no-regen', '--fx-test-args=-ov',
+            'test', '--no-regen', '--fx-test-args=-ov',
             '--gtest_filter=\'EnumsTests.*\''
         ]
         actual = get_commands(mocks, command)
 
-        self.assertEqual(len(actual), 2)
+        self.assertEqual(len(actual), 3)
+        self.assertEqual(actual[0], util.BUILD_FIDLC_TESTS)
         self.assertEqual(
-            actual[0],
+            actual[1],
             'fuchsia_dir/out/default/host_x64/fidl-compiler --gtest_filter=\'EnumsTests.*\''
         )
-        self.assertEqual(actual[1][0], 'fx')
-        self.assertEqual(actual[1][1], 'test')
-        self.assertEqual(actual[1][2], '-ov')
-        self.assertEqual(actual[1][3], '--no-build')
-        self.assertEqual(actual[1][4], util.DART_TEST_TARGET)
+        self.assertEqual(actual[2][0], 'fx')
+        self.assertEqual(actual[2][1], 'test')
+        self.assertEqual(actual[2][2], '-ov')
+        self.assertEqual(actual[2][3], util.DART_TEST_TARGET)
+        self.assertEqual(actual[2][4], util.FIDLC_GOLDEN_TEST_TARGET)
 
     def assertTestsRun(self, raw_command, expected):
         self.assertEqual(raw_command[0], 'fx')

@@ -1,30 +1,33 @@
 import os
+import shlex
 import subprocess
 
 from env import FUCHSIA_DIR, BUILD_DIR, PLATFORM
 
-TOPAZ_DIR = os.path.join(FUCHSIA_DIR, 'topaz')
-GO_DIR = os.path.join(FUCHSIA_DIR, 'third_party/go')
+FIDL_TESTDATA_DIR = 'zircon/tools/fidl/testdata'
 
 FIDLC_DIR = 'zircon/tools/fidl'
-FIDLGEN_DIR = 'garnet/go/src/fidl'
-FIDLGEN_GOLDENS_DIR = 'garnet/go/src/fidl/compiler/backend/goldens'
 FIDLDOC_DIR = 'tools/fidl/fidldoc'
-FIDLGEN_DART_DIR = 'tools/fidl/fidlgen_dart'
-FIDLGEN_GO_DIR = 'tools/fidl/fidlgen_go'
-FIDLGEN_BACKEND_DIRS = [
-    FIDLGEN_DIR,
-    'tools/fidl/fidlgen_llcpp',
-    FIDLGEN_DART_DIR,
-    FIDLGEN_GO_DIR,
-    'tools/fidl/fidlgen_hlcpp',
-    'tools/fidl/fidlgen_libfuzzer',
-    'tools/fidl/fidlgen_rust',
-    'tools/fidl/fidlgen_syzkaller',
+FIDLGEN_LIB_DIR = 'tools/fidl/lib/fidlgen'
+FIDLGEN_CPP_LIB_DIR = 'tools/fidl/lib/fidlgen_cpp'
+FIDLGEN_BACKEND_DIRS = {
+    'fidlgen_dart': 'tools/fidl/fidlgen_dart',
+    'fidlgen_go': 'tools/fidl/fidlgen_go',
+    'fidlgen_hlcpp': 'tools/fidl/fidlgen_hlcpp',
+    'fidlgen_libfuzzer': 'tools/fidl/fidlgen_libfuzzer',
+    'fidlgen_llcpp': 'tools/fidl/fidlgen_llcpp',
+    'fidlgen_rust': 'tools/fidl/fidlgen_rust',
+    'fidlgen_syzkaller': 'tools/fidl/fidlgen_syzkaller',
+}
+ALL_FIDLGEN_DIRS = [
+    FIDLGEN_LIB_DIR,
+    FIDLGEN_CPP_LIB_DIR,
+    *FIDLGEN_BACKEND_DIRS.values()
 ]
 
 TEST_FIDLC = os.path.join(BUILD_DIR, 'host_x64/fidl-compiler')
-FIDLGEN_TEST_TARGETS = FIDLGEN_BACKEND_DIRS
+FIDLC_GOLDEN_TEST_TARGET = '//tools/fidl/fidlc'
+FIDLGEN_TEST_TARGETS = ['//' + path for path in FIDLGEN_BACKEND_DIRS.keys()]
 HLCPP_TEST_TARGET = '//sdk/lib/fidl'
 LLCPP_TEST_TARGET = '//src/lib/fidl/llcpp'
 C_TEST_TARGET = '//src/lib/fidl/c'
@@ -39,7 +42,7 @@ RUST_TEST_TARGET = '//src/lib/fidl/rust'
 DART_TEST_TARGET = '//src/tests/fidl/dart_bindings_test'
 GIDL_TEST_TARGET = '//tools/fidl/gidl'
 
-HLCPP_CONFORMANCE_TEST_TARGET = 'conformance_test'
+HLCPP_CONFORMANCE_TEST_TARGET = 'fidl-hlcpp-conformance-test'
 HLCPP_HOST_CONFORMANCE_TEST_TARGET = 'fidl_cpp_host_conformance_test'
 LLCPP_CONFORMANCE_TEST_TARGET = 'fidl_llcpp_conformance_test'
 GO_CONFORMANCE_TEST_TARGET = 'fidl_go_conformance'
@@ -58,6 +61,14 @@ BUILD_FIDLGEN = ['fx', 'build', 'tools/fidl']
 BUILD_FIDLGEN_DART = ['fx', 'ninja', '-C', BUILD_DIR, 'host_x64/fidlgen_dart']
 
 
+def goldens_dir(tool):
+    if tool == 'fidlc':
+        return 'tools/fidl/fidlc/goldens'
+    if tool == 'fidldoc':
+        return 'tools/fidl/fidldoc/goldens'
+    return FIDLGEN_BACKEND_DIRS[tool] + '/goldens'
+
+
 def run(command, dry_run, exit_on_failure=False):
     """
     Run the given command, returning True if it completed successfuly. If
@@ -65,10 +76,11 @@ def run(command, dry_run, exit_on_failure=False):
     true, exits instead of returning False.
     WARNING: passing a str command will use shell=True
     """
+    is_str = isinstance(command, str)
     if dry_run:
-        print('would run: {}'.format(command))
+        print('would run: {}'.format(command if is_str else shlex.join(command)))
         return True
-    retcode = subprocess.call(command, shell=isinstance(command, str))
+    retcode = subprocess.call(command, shell=is_str)
     success = retcode == 0
     if exit_on_failure and not success:
         print_err('Error: command failed with status {}! {}'.format(

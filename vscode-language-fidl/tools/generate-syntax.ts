@@ -57,9 +57,7 @@ class NamedPattern {
     const num_groups = new OnigRegExp(this.re + "|").searchSync("")!.length - 1;
     if (num_groups !== this.names.length) {
       throw new Error(
-        `Found ${num_groups} but expected ${this.names.length} groups in ${
-          this.re
-        }`
+        `Found ${num_groups} but expected ${this.names.length} groups in ${this.re}`
       );
     }
   }
@@ -104,20 +102,20 @@ function match(name: string, pat: Pattern): TmMatchPattern {
   return {
     name: `${name}.fidl`,
     match: pat.toString(),
-    captures: _captures(pat)
+    captures: _captures(pat),
   };
 }
 
 function anonMatch(pattern: Pattern | TmPattern): TmPattern {
   if (pattern instanceof String) {
     return {
-      match: pattern.toString()
+      match: pattern.toString(),
     };
   }
   if (pattern instanceof NamedPattern) {
     return {
       match: pattern.toString(),
-      captures: _captures(pattern)
+      captures: _captures(pattern),
     };
   }
   return pattern;
@@ -136,7 +134,7 @@ function block(args: {
     beginCaptures: _captures(args.begin),
     end: args.end.toString(),
     endCaptures: _captures(args.end),
-    patterns: tmPatterns
+    patterns: tmPatterns,
   };
 }
 
@@ -160,7 +158,7 @@ function _join(
   separator: string,
   suffix: string
 ): NamedPattern {
-  const re = pats.map(p => p.toString()).join(separator);
+  const re = pats.map((p) => p.toString()).join(separator);
   return new NamedPattern(prefix + re + suffix, _names(pats));
 }
 
@@ -199,7 +197,7 @@ function recursive_group(
 ): NamedPattern {
   return new NamedPattern(`(?<${group_name}>${body})`, [
     context_name,
-    ..._names(body)
+    ..._names(body),
   ]);
 }
 
@@ -245,6 +243,10 @@ function type_keyword(type_name: string) {
   return keyword(type_name, "storage.type.basic");
 }
 
+function modifier_keyword(modifier: string) {
+  return keyword(modifier, "storage.type.modifier");
+}
+
 function separator(sep: string) {
   return named(sep, "punctuation.separator");
 }
@@ -260,7 +262,7 @@ const primitive_types = [
   "uint8",
   "uint16",
   "uint32",
-  "uint64"
+  "uint64",
 ];
 const handle_types = [
   "bti",
@@ -280,7 +282,7 @@ const handle_types = [
   "thread",
   "timer",
   "vmar",
-  "vmo"
+  "vmo",
 ];
 const PRIMITIVE_TYPE = named(
   one_of_words(...primitive_types),
@@ -308,7 +310,7 @@ const ATTRIBUTES = block({
   name: "meta.attrbutes",
   begin: String.raw`\[`,
   end: String.raw`\]`,
-  patterns: [ATTRIBUTE]
+  patterns: [ATTRIBUTE],
 });
 
 const TYPE_CONSTRAINT = seq(
@@ -339,9 +341,11 @@ const TYPE_CONSTRUCTOR = recursive_group(
   )
 );
 
-const STRICTNESS = optional(one_of("strict", "flexible"));
+const STRICTNESS = optional(
+  one_of(modifier_keyword("strict"), modifier_keyword("flexible"))
+);
 
-const RESOURCENESS = optional("resource");
+const RESOURCENESS = optional(modifier_keyword("resource"));
 
 // Checks
 
@@ -386,7 +390,13 @@ const tmLanguage: TmLanguage = {
     ),
     match(
       "meta.library",
-      seq(keyword("using"), LOCAL_TYPE, separator("="), TYPE_CONSTRUCTOR, EOL)
+      seq(
+        one_of(keyword("using"), keyword("alias")),
+        LOCAL_TYPE,
+        separator("="),
+        TYPE_CONSTRUCTOR,
+        EOL
+      )
     ),
 
     // Const declaration
@@ -394,7 +404,7 @@ const tmLanguage: TmLanguage = {
       "meta.const",
       seq(
         keyword("const"),
-        one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE),
+        named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "storage.type"),
         named(IDENTIFIER, "variable.constant"),
         separator("="),
         one_of(CONSTANT, NUMERIC_CONSTANT),
@@ -411,8 +421,8 @@ const tmLanguage: TmLanguage = {
         ATTRIBUTES,
         seq(keyword("compose"), named(COMPOUND_IDENTIFIER, "entity.name.type")),
         include("method"),
-        include("comments")
-      ]
+        include("comments"),
+      ],
     }),
 
     // Enums
@@ -426,7 +436,7 @@ const tmLanguage: TmLanguage = {
         "{"
       ),
       end: "}",
-      patterns: [include("enum-member"), include("comments")]
+      patterns: [include("enum-member"), include("comments")],
     }),
 
     // Bits
@@ -440,7 +450,7 @@ const tmLanguage: TmLanguage = {
         "{"
       ),
       end: "}",
-      patterns: [include("enum-member"), include("comments")]
+      patterns: [include("enum-member"), include("comments")],
     }),
 
     // Struct
@@ -448,7 +458,7 @@ const tmLanguage: TmLanguage = {
       name: "meta.struct-block",
       begin: seq(RESOURCENESS, keyword("struct"), LOCAL_TYPE, "{"),
       end: "}",
-      patterns: [include("struct-member"), include("comments")]
+      patterns: [include("struct-member"), include("comments")],
     }),
 
     // Table
@@ -456,30 +466,24 @@ const tmLanguage: TmLanguage = {
       name: "meta.table-block",
       begin: seq(RESOURCENESS, keyword("table"), LOCAL_TYPE, "{"),
       end: "}",
-      patterns: [include("table-member"), include("comments")]
+      patterns: [include("table-member"), include("comments")],
     }),
 
     // Union and XUnion
     block({
       name: "meta.union-block",
-      begin: seq(
-        STRICTNESS,
-        RESOURCENESS,
-        keyword("union"),
-        LOCAL_TYPE,
-        "{"
-      ),
+      begin: seq(STRICTNESS, RESOURCENESS, keyword("union"), LOCAL_TYPE, "{"),
       end: "}",
-      patterns: [include("union-member"), include("comments")]
-    })
+      patterns: [include("union-member"), include("comments")],
+    }),
   ],
   repository: {
     comments: {
       patterns: [
         match("invalid.illegal.stray-comment-end", "\\*/.*\\n"),
         match("comment.line.documentation", "///.*\\n"),
-        match("comment.line.double-slash", "//.*\\n")
-      ]
+        match("comment.line.double-slash", "//.*\\n"),
+      ],
     },
     method: {
       patterns: [
@@ -487,7 +491,7 @@ const tmLanguage: TmLanguage = {
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),
           end: seq(optional(seq(keyword("error"), TYPE_CONSTRUCTOR)), EOL),
-          patterns: [include("method-arguments"), separator("->")]
+          patterns: [include("method-arguments"), separator("->")],
         }),
         block({
           name: "meta.method.event",
@@ -497,9 +501,9 @@ const tmLanguage: TmLanguage = {
             "[(]"
           ),
           end: seq("[)]", EOL),
-          patterns: [include("method-argument")]
-        })
-      ]
+          patterns: [include("method-argument")],
+        }),
+      ],
     },
     "method-arguments": {
       patterns: [
@@ -507,9 +511,9 @@ const tmLanguage: TmLanguage = {
           name: "meta.method.arguments",
           begin: "\\(",
           end: "\\)",
-          patterns: [include("method-argument")]
-        })
-      ]
+          patterns: [include("method-argument")],
+        }),
+      ],
     },
     "method-argument": {
       patterns: [
@@ -517,17 +521,17 @@ const tmLanguage: TmLanguage = {
           name: "meta.method.argument",
           begin: LOOKAHEAD_IDENTIFIER,
           end: seq(named(IDENTIFIER, "variable.name"), "(?:(?:,)|(?=\\)))"),
-          patterns: [TYPE_CONSTRUCTOR, named(IDENTIFIER, "variable.parameter")]
-        })
-      ]
+          patterns: [TYPE_CONSTRUCTOR, named(IDENTIFIER, "variable.parameter")],
+        }),
+      ],
     },
     "enum-member": {
       patterns: [
         match(
           "meta.enum.member",
           seq(VARIABLE, separator("="), NUMERIC_CONSTANT, EOL)
-        )
-      ]
+        ),
+      ],
     },
     "struct-member": {
       patterns: [
@@ -535,8 +539,8 @@ const tmLanguage: TmLanguage = {
         match(
           "meta.struct.member",
           seq(TYPE_CONSTRUCTOR, VARIABLE, separator("="), CONSTANT, EOL)
-        )
-      ]
+        ),
+      ],
     },
     "table-member": {
       patterns: [
@@ -547,8 +551,8 @@ const tmLanguage: TmLanguage = {
         match(
           "meta.table.reserved",
           seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL)
-        )
-      ]
+        ),
+      ],
     },
     "union-member": {
       patterns: [
@@ -559,13 +563,13 @@ const tmLanguage: TmLanguage = {
         match(
           "meta.union.member.reserved",
           seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL)
-        )
-      ]
+        ),
+      ],
     },
     attributes: {
-      patterns: []
-    }
-  }
+      patterns: [],
+    },
+  },
 };
 
 console.log(JSON.stringify(tmLanguage, null, "    "));

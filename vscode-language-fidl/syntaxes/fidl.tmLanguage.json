@@ -59,37 +59,37 @@
         },
         {
             "name": "meta.library.fidl",
-            "match": "\\b(using)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?))\\s*(;)",
+            "match": "(?:\\b(using)\\b|\\b(alias)\\b)\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?))\\s*(;)",
             "captures": {
                 "1": {
                     "name": "keyword.control"
                 },
                 "2": {
-                    "name": "entity.name.type"
+                    "name": "keyword.control"
                 },
                 "3": {
-                    "name": "punctuation.separator"
-                },
-                "4": {
                     "name": "entity.name.type"
                 },
+                "4": {
+                    "name": "punctuation.separator"
+                },
                 "5": {
-                    "name": "storage.type.basic"
+                    "name": "entity.name.type"
                 },
                 "6": {
                     "name": "storage.type.basic"
                 },
                 "7": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "8": {
                     "name": "punctuation.bracket.angle"
                 },
                 "9": {
-                    "name": "punctuation.nullable"
+                    "name": "punctuation.bracket.angle"
                 },
                 "10": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.nullable"
                 },
                 "11": {
                     "name": "storage.type.basic"
@@ -101,54 +101,60 @@
                     "name": "storage.type.basic"
                 },
                 "14": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "15": {
                     "name": "punctuation.bracket.angle"
                 },
                 "16": {
-                    "name": "punctuation.separator"
+                    "name": "punctuation.bracket.angle"
                 },
                 "17": {
-                    "name": "constant.numeric"
+                    "name": "punctuation.separator"
                 },
                 "18": {
-                    "name": "punctuation.nullable"
+                    "name": "constant.numeric"
                 },
                 "19": {
+                    "name": "punctuation.nullable"
+                },
+                "20": {
                     "name": "punctuation.terminator"
                 }
             }
         },
         {
             "name": "meta.const.fidl",
-            "match": "\\b(const)\\b\\s*(?:@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*|(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b))\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(?:(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)|(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))\\s*(;)",
+            "match": "\\b(const)\\b\\s*((?:@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*|(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)))\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(?:(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)|(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))\\s*(;)",
             "captures": {
                 "1": {
                     "name": "keyword.control"
                 },
                 "2": {
-                    "name": "storage.type.basic"
+                    "name": "storage.type"
                 },
                 "3": {
-                    "name": "variable.constant"
+                    "name": "storage.type.basic"
                 },
                 "4": {
-                    "name": "punctuation.separator"
+                    "name": "variable.constant"
                 },
                 "5": {
-                    "name": "constant.numeric"
+                    "name": "punctuation.separator"
                 },
                 "6": {
-                    "name": "constant.language"
-                },
-                "7": {
-                    "name": "string.quoted.double"
-                },
-                "8": {
                     "name": "constant.numeric"
                 },
+                "7": {
+                    "name": "constant.language"
+                },
+                "8": {
+                    "name": "string.quoted.double"
+                },
                 "9": {
+                    "name": "constant.numeric"
+                },
+                "10": {
                     "name": "punctuation.terminator"
                 }
             }
@@ -208,40 +214,40 @@
         },
         {
             "name": "meta.enum-block.fidl",
-            "begin": "(?:(?:strict|flexible))?\\s*\\b(enum)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(?:(:)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?)))?\\s*{",
+            "begin": "(?:(?:\\b(strict)\\b|\\b(flexible)\\b))?\\s*\\b(enum)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(?:(:)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?)))?\\s*{",
             "beginCaptures": {
                 "1": {
-                    "name": "keyword.control"
+                    "name": "storage.type.modifier"
                 },
                 "2": {
-                    "name": "entity.name.type"
+                    "name": "storage.type.modifier"
                 },
                 "3": {
-                    "name": "punctuation.separator"
+                    "name": "keyword.control"
                 },
                 "4": {
                     "name": "entity.name.type"
                 },
                 "5": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.separator"
                 },
                 "6": {
-                    "name": "storage.type.basic"
+                    "name": "entity.name.type"
                 },
                 "7": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "8": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "9": {
-                    "name": "punctuation.nullable"
+                    "name": "punctuation.bracket.angle"
                 },
                 "10": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.bracket.angle"
                 },
                 "11": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.nullable"
                 },
                 "12": {
                     "name": "storage.type.basic"
@@ -250,18 +256,24 @@
                     "name": "storage.type.basic"
                 },
                 "14": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "15": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "16": {
-                    "name": "punctuation.separator"
+                    "name": "punctuation.bracket.angle"
                 },
                 "17": {
-                    "name": "constant.numeric"
+                    "name": "punctuation.bracket.angle"
                 },
                 "18": {
+                    "name": "punctuation.separator"
+                },
+                "19": {
+                    "name": "constant.numeric"
+                },
+                "20": {
                     "name": "punctuation.nullable"
                 }
             },
@@ -278,40 +290,40 @@
         },
         {
             "name": "meta.bits-block.fidl",
-            "begin": "(?:(?:strict|flexible))?\\s*\\b(bits)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(?:(:)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?)))?\\s*{",
+            "begin": "(?:(?:\\b(strict)\\b|\\b(flexible)\\b))?\\s*\\b(bits)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(?:(:)\\s*(?<type-constructor>(?:(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)|(\\bhandle\\b\\s*(?:(<)\\s*\\b(?:bti|channel|debuglog|event|eventpair|fifo|guest|interrupt|job|port|process|profile|resource|socket|thread|timer|vmar|vmo)\\b\\s*(>))?\\s*([?]))|(?:\\b(vector)\\b|\\b(array)\\b|\\b(request)\\b|(\\bstring\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*\\g<type-constructor>\\s*(>))?\\s*(?:(:)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(?:([?]))?)))?\\s*{",
             "beginCaptures": {
                 "1": {
-                    "name": "keyword.control"
+                    "name": "storage.type.modifier"
                 },
                 "2": {
-                    "name": "entity.name.type"
+                    "name": "storage.type.modifier"
                 },
                 "3": {
-                    "name": "punctuation.separator"
+                    "name": "keyword.control"
                 },
                 "4": {
                     "name": "entity.name.type"
                 },
                 "5": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.separator"
                 },
                 "6": {
-                    "name": "storage.type.basic"
+                    "name": "entity.name.type"
                 },
                 "7": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "8": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "9": {
-                    "name": "punctuation.nullable"
+                    "name": "punctuation.bracket.angle"
                 },
                 "10": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.bracket.angle"
                 },
                 "11": {
-                    "name": "storage.type.basic"
+                    "name": "punctuation.nullable"
                 },
                 "12": {
                     "name": "storage.type.basic"
@@ -320,18 +332,24 @@
                     "name": "storage.type.basic"
                 },
                 "14": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "15": {
-                    "name": "punctuation.bracket.angle"
+                    "name": "storage.type.basic"
                 },
                 "16": {
-                    "name": "punctuation.separator"
+                    "name": "punctuation.bracket.angle"
                 },
                 "17": {
-                    "name": "constant.numeric"
+                    "name": "punctuation.bracket.angle"
                 },
                 "18": {
+                    "name": "punctuation.separator"
+                },
+                "19": {
+                    "name": "constant.numeric"
+                },
+                "20": {
                     "name": "punctuation.nullable"
                 }
             },
@@ -348,12 +366,15 @@
         },
         {
             "name": "meta.struct-block.fidl",
-            "begin": "(?:resource)?\\s*\\b(struct)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
+            "begin": "(?:\\b(resource)\\b)?\\s*\\b(struct)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
             "beginCaptures": {
                 "1": {
-                    "name": "keyword.control"
+                    "name": "storage.type.modifier"
                 },
                 "2": {
+                    "name": "keyword.control"
+                },
+                "3": {
                     "name": "entity.name.type"
                 }
             },
@@ -370,12 +391,15 @@
         },
         {
             "name": "meta.table-block.fidl",
-            "begin": "(?:resource)?\\s*\\b(table)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
+            "begin": "(?:\\b(resource)\\b)?\\s*\\b(table)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
             "beginCaptures": {
                 "1": {
-                    "name": "keyword.control"
+                    "name": "storage.type.modifier"
                 },
                 "2": {
+                    "name": "keyword.control"
+                },
+                "3": {
                     "name": "entity.name.type"
                 }
             },
@@ -392,12 +416,21 @@
         },
         {
             "name": "meta.union-block.fidl",
-            "begin": "(?:(?:strict|flexible))?\\s*(?:resource)?\\s*\\b(union)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
+            "begin": "(?:(?:\\b(strict)\\b|\\b(flexible)\\b))?\\s*(?:\\b(resource)\\b)?\\s*\\b(union)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
             "beginCaptures": {
                 "1": {
-                    "name": "keyword.control"
+                    "name": "storage.type.modifier"
                 },
                 "2": {
+                    "name": "storage.type.modifier"
+                },
+                "3": {
+                    "name": "storage.type.modifier"
+                },
+                "4": {
+                    "name": "keyword.control"
+                },
+                "5": {
                     "name": "entity.name.type"
                 }
             },

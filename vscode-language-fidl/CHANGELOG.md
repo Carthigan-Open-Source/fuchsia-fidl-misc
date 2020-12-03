@@ -35,3 +35,10 @@
 # v0.3.2
 
 - Bug fix: correctly handle custom `fidl_project.json` setting
+
+# v0.3.3
+
+- Syntax highlighting improvements
+  - strict, flexible, and resource modifiers
+  - highlight the type of `const` values
+  - accept `alias` instead of `using`

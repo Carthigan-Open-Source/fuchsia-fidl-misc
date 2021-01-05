@@ -3,7 +3,7 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.3.3",
+	"version": "0.3.4",
 	"publisher": "fuchsia-authors",
 	"engines": {
 		"vscode": "^1.45.1"

@@ -42,3 +42,7 @@
   - strict, flexible, and resource modifiers
   - highlight the type of `const` values
   - accept `alias` instead of `using`
+
+# v0.3.4
+
+- Bug fix: include missing language server binaries with extension

@@ -46,3 +46,10 @@
 # v0.3.4
 
 - Bug fix: include missing language server binaries with extension
+
+# v0.3.5
+
+- Bug fixes
+  - Update language server for compatibility with updated FIDL JSON IR
+  - Update out of date path to FIDL tools
+  - Update third_party/fidlgen which was out of date with fuchsia.git

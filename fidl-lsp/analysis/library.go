@@ -4,13 +4,14 @@
 
 package analysis
 
-// Map from fully qualified name to type.kind, e.g.
-// "fuchsia.hardware.camera/Device": "interface"
-type decls map[string]string
+type externalDecl struct {
+	kind     string
+	resource *bool `json:"resource,omitempty"`
+}
 
 type dependency struct {
 	Name         string
-	Declarations decls
+	Declarations map[string]externalDecl
 }
 
 type location struct {
@@ -159,15 +160,15 @@ type typeAliasDecl struct {
 type FidlLibrary struct {
 	Version        string
 	Name           string
-	Deps           []dependency    `json:"library_dependencies"`
-	BitsDecls      []bitsDecl      `json:"bits_declarations"`
-	ConstDecls     []constDecl     `json:"const_declarations"`
-	EnumDecls      []enumDecl      `json:"enum_declarations"`
-	ProtocolDecls  []protocolDecl  `json:"interface_declarations"`
-	ServiceDecls   []serviceDecl   `json:"service_declarations"`
-	StructDecls    []structDecl    `json:"struct_declarations"`
-	TableDecls     []tableDecl     `json:"table_declarations"`
-	UnionDecls     []unionDecl     `json:"union_declarations"`
-	TypeAliasDecls []typeAliasDecl `json:"type_alias_declarations"`
-	Decls          decls           `json:"declarations"`
+	Deps           []dependency      `json:"library_dependencies"`
+	BitsDecls      []bitsDecl        `json:"bits_declarations"`
+	ConstDecls     []constDecl       `json:"const_declarations"`
+	EnumDecls      []enumDecl        `json:"enum_declarations"`
+	ProtocolDecls  []protocolDecl    `json:"interface_declarations"`
+	ServiceDecls   []serviceDecl     `json:"service_declarations"`
+	StructDecls    []structDecl      `json:"struct_declarations"`
+	TableDecls     []tableDecl       `json:"table_declarations"`
+	UnionDecls     []unionDecl       `json:"union_declarations"`
+	TypeAliasDecls []typeAliasDecl   `json:"type_alias_declarations"`
+	Decls          map[string]string `json:"declarations"`
 }

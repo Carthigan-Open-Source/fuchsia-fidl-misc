@@ -14,7 +14,7 @@ import (
 
 var (
 	fuchsiaDir     = os.Getenv("FUCHSIA_DIR")
-	toolsPath      = fuchsiaDir + "/out/default.zircon/tools/"
+	toolsPath      = fuchsiaDir + "/out/default/host_x64/"
 	fidlcPath      = toolsPath + "fidlc"
 	fidlLintPath   = toolsPath + "fidl-lint"
 	fidlFormatPath = toolsPath + "fidl-format"

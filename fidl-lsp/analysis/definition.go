@@ -9,7 +9,7 @@ import (
 	"io/ioutil"
 	"log"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -39,7 +39,7 @@ import (
 func (a *Analyzer) DefinitionOfSymbol(fs *state.FileSystem, sym state.Symbol) ([]state.Location, error) {
 	// If `sym` is a library name, return locations pointing at all the files in
 	// the library (specifically, pointing at their `library` declarations).
-	libName, err := fidlcommon.ReadLibraryName(sym.Name)
+	libName, err := fidlgen.ReadLibraryName(sym.Name)
 	if err == nil {
 		// TODO: We could use getLibraryWithFile here, but it would be more
 		// complicated: if this library name is a declaration, we should pass it

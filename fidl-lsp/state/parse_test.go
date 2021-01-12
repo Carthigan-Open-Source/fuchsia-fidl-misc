@@ -7,7 +7,7 @@ package state_test
 import (
 	"testing"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -55,7 +55,7 @@ library example;
 		t.Errorf("error getting library of file")
 	}
 	expLibrary := state.LibraryMatch{
-		Lib: fidlcommon.MustReadLibraryName("example"),
+		Lib: fidlgen.MustReadLibraryName("example"),
 		Range: state.Range{
 			Start: state.Position{Line: 1, Character: 8},
 			End:   state.Position{Line: 1, Character: 15},
@@ -75,7 +75,7 @@ struct S {};
 		t.Errorf("error getting library of file")
 	}
 	expLibrary = state.LibraryMatch{
-		Lib: fidlcommon.MustReadLibraryName("fuchsia.foo.bar"),
+		Lib: fidlgen.MustReadLibraryName("fuchsia.foo.bar"),
 		Range: state.Range{
 			Start: state.Position{Line: 2, Character: 8},
 			End:   state.Position{Line: 2, Character: 23},
@@ -107,14 +107,14 @@ using TypeAlias = uint8;
 
 	expImports := []state.LibraryMatch{
 		{
-			Lib: fidlcommon.MustReadLibraryName("fuchsia.foo.bar"),
+			Lib: fidlgen.MustReadLibraryName("fuchsia.foo.bar"),
 			Range: state.Range{
 				Start: state.Position{Line: 2, Character: 6},
 				End:   state.Position{Line: 2, Character: 21},
 			},
 		},
 		{
-			Lib: fidlcommon.MustReadLibraryName("fuchsia.baz.qux"),
+			Lib: fidlgen.MustReadLibraryName("fuchsia.baz.qux"),
 			Range: state.Range{
 				Start: state.Position{Line: 3, Character: 6},
 				End:   state.Position{Line: 3, Character: 21},

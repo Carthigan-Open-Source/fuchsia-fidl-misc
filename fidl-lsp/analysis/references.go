@@ -9,7 +9,7 @@ import (
 	"io/ioutil"
 	"log"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -25,7 +25,7 @@ func (a *Analyzer) ReferencesToSymbol(fs *state.FileSystem, sym state.Symbol) ([
 	// If `sym` is a library name, return locations pointing at all the files
 	// that import that library (specifically, pointing at their `using`
 	// declarations).
-	libName, err := fidlcommon.ReadLibraryName(sym.Name)
+	libName, err := fidlgen.ReadLibraryName(sym.Name)
 	if err == nil {
 		// TODO: We could use getLibraryWithFile here, but it would be more
 		// complicated: if this library name is a declaration, we should pass it
@@ -78,7 +78,7 @@ func (a *Analyzer) ReferencesToSymbol(fs *state.FileSystem, sym state.Symbol) ([
 	return refs, nil
 }
 
-func (a *Analyzer) importsOfLibrary(fs *state.FileSystem, importedLib fidlcommon.LibraryName) []state.Location {
+func (a *Analyzer) importsOfLibrary(fs *state.FileSystem, importedLib fidlgen.LibraryName) []state.Location {
 	libs := a.librariesThatImport(importedLib)
 	locs := []state.Location{}
 	for _, lib := range libs {
@@ -87,7 +87,7 @@ func (a *Analyzer) importsOfLibrary(fs *state.FileSystem, importedLib fidlcommon
 	return locs
 }
 
-func (a *Analyzer) librariesThatImport(name fidlcommon.LibraryName) []*Library {
+func (a *Analyzer) librariesThatImport(name fidlgen.LibraryName) []*Library {
 	libs := []*Library{}
 	for _, lib := range a.libs {
 		for dep := range lib.deps {
@@ -100,7 +100,7 @@ func (a *Analyzer) librariesThatImport(name fidlcommon.LibraryName) []*Library {
 	return libs
 }
 
-func (a *Analyzer) importsOfLibraryInLibrary(fs *state.FileSystem, importedLib fidlcommon.LibraryName, library *Library) []state.Location {
+func (a *Analyzer) importsOfLibraryInLibrary(fs *state.FileSystem, importedLib fidlgen.LibraryName, library *Library) []state.Location {
 	files := []state.FileID{}
 	for file := range library.files {
 		// These files are all absolute paths, but some are to temporary input
@@ -140,7 +140,7 @@ func (a *Analyzer) importsOfLibraryInLibrary(fs *state.FileSystem, importedLib f
 	return locs
 }
 
-func (a *Analyzer) typeReferencesName(t Type, name fidlcommon.Name) bool {
+func (a *Analyzer) typeReferencesName(t Type, name fidlgen.Name) bool {
 	if t.FromTypeAlias != nil {
 		if *t.FromTypeAlias == name.FullyQualifiedName() {
 			return true

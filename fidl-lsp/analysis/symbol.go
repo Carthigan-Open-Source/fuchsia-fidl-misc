@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -188,7 +188,7 @@ type TypeAliasTypeInfo struct {
 
 type nameInLibrary struct {
 	lib  *Library // Left nil if uncertain
-	name fidlcommon.Name
+	name fidlgen.Name
 }
 
 func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Symbol) (nameInLibrary, error) {
@@ -235,15 +235,15 @@ func (a *Analyzer) symbolToFullyQualifiedName(fs *state.FileSystem, sym state.Sy
 		fqn = sym.Name[:i] + "/" + sym.Name[i+1:]
 	}
 
-	// Convert `fqn` to a fidlcommon.Name.
-	name, err := fidlcommon.ReadName(fqn)
+	// Convert `fqn` to a fidlgen.Name.
+	name, err := fidlgen.ReadName(fqn)
 	if err != nil {
 		return nameInLibrary{}, fmt.Errorf("could not read fully-qualified name `%s`: %s", fqn, err)
 	}
 	return nameInLibrary{lib: lib, name: name}, nil
 }
 
-func (a *Analyzer) lookupSymbolInfo(name fidlcommon.Name) (*symbolInfo, error) {
+func (a *Analyzer) lookupSymbolInfo(name fidlgen.Name) (*symbolInfo, error) {
 	// We don't call getLibraryWithFile here because we don't know for sure
 	// which library this symbol is part of. Unless the library is declared as a
 	// dependency of the library that includes this symbol, it couldn't be
@@ -256,7 +256,7 @@ func (a *Analyzer) lookupSymbolInfo(name fidlcommon.Name) (*symbolInfo, error) {
 	return a.lookupSymbolInfoInLibrary(name, lib)
 }
 
-func (a *Analyzer) lookupSymbolInfoInLibrary(name fidlcommon.Name, lib *Library) (*symbolInfo, error) {
+func (a *Analyzer) lookupSymbolInfoInLibrary(name fidlgen.Name, lib *Library) (*symbolInfo, error) {
 	if lib.ir == nil {
 		if err := a.compileLibrary(lib); err != nil {
 			return nil, fmt.Errorf(

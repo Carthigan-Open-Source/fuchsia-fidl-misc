@@ -19,7 +19,7 @@ from pathlib import Path
 from shutil import copyfile
 
 FUCHSIA_DIR = os.getenv('FUCHSIA_DIR')
-FIDLGEN_COMMON_PATH = 'garnet/go/src/fidl/compiler/backend/common/identifiers.go'
+FIDLGEN_COMMON_PATH = 'tools/fidl/lib/fidlgen/identifiers.go'
 
 
 def copy_fidlgen_common():

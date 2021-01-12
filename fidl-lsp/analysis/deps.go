@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"io/ioutil"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -46,13 +46,13 @@ func LoadFidlProject(fidlProjectPath string) (CompiledLibraries, error) {
 }
 
 // A libraryMap stores information derived about a group of libraries.
-type libraryMap map[fidlcommon.LibraryName]libraryInfo
+type libraryMap map[fidlgen.LibraryName]libraryInfo
 
 type libraryInfo struct {
 	// FIDL files that make up the library (relative to dir, or absolute).
 	files []string
 	// Direct dependencies (imported by "using" declarations in files).
-	deps []fidlcommon.LibraryName
+	deps []fidlgen.LibraryName
 }
 
 // empty returns true if i represents an empty library (has no files).
@@ -67,7 +67,7 @@ func (a *Analyzer) FindDeps(fs *state.FileSystem, path state.FileID) ([]string, 
 
 	// Start with a stack containing the root library (if it's a platform source
 	// library, meaning we can expect to find it in the tree) and its imports.
-	var stack []fidlcommon.LibraryName
+	var stack []fidlgen.LibraryName
 	file, err := fs.File(path)
 	if err != nil {
 		return nil, fmt.Errorf("could not find file `%s`", path)
@@ -76,16 +76,16 @@ func (a *Analyzer) FindDeps(fs *state.FileSystem, path state.FileID) ([]string, 
 	if !rootLibraryOk {
 		return nil, fmt.Errorf("no library found for file %s", file)
 	}
-	stack = append(stack, fidlcommon.LibraryName(rootLibraryMatch.Lib))
+	stack = append(stack, fidlgen.LibraryName(rootLibraryMatch.Lib))
 	rootImports := state.ParsePlatformImportsMatch(file)
 	for _, m := range rootImports {
-		stack = append(stack, fidlcommon.LibraryName(m.Lib))
+		stack = append(stack, fidlgen.LibraryName(m.Lib))
 	}
 
 	// Explore all dependencies via depth-first search.
 	for len(stack) != 0 {
 		// Pop a library and check if it needs processing.
-		var libName fidlcommon.LibraryName
+		var libName fidlgen.LibraryName
 		libName, stack = stack[len(stack)-1], stack[:len(stack)-1]
 		if _, ok := result[libName]; ok {
 			continue
@@ -158,9 +158,9 @@ func (m libraryMap) fidlcFileArgs() ([]string, error) {
 // directed graph in adjacency list form. In the resulting list, libraries only
 // depend on other libraries later in the list, not on earlier ones. Returns
 // an error if there is a cycle.
-func (m libraryMap) topologicalSort() ([]fidlcommon.LibraryName, error) {
-	var sorted []fidlcommon.LibraryName
-	incoming := map[fidlcommon.LibraryName]int{}
+func (m libraryMap) topologicalSort() ([]fidlgen.LibraryName, error) {
+	var sorted []fidlgen.LibraryName
+	incoming := map[fidlgen.LibraryName]int{}
 	for u := range m {
 		incoming[u] = 0
 	}
@@ -169,14 +169,14 @@ func (m libraryMap) topologicalSort() ([]fidlcommon.LibraryName, error) {
 			incoming[v]++
 		}
 	}
-	var src []fidlcommon.LibraryName
+	var src []fidlgen.LibraryName
 	for u, deg := range incoming {
 		if deg == 0 {
 			src = append(src, u)
 		}
 	}
 	for len(src) != 0 {
-		var u fidlcommon.LibraryName
+		var u fidlgen.LibraryName
 		u, src = src[len(src)-1], src[:len(src)-1]
 		sorted = append(sorted, u)
 		for _, v := range m[u].deps {

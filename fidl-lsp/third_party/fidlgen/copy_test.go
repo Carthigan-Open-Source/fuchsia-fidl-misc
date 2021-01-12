@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-package common
+package fidlgen
 
 import (
 	"bytes"
@@ -21,8 +21,8 @@ func TestCodegenImplDotGo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("error reading identifiers.go in fidl-lsp: %s", err)
 	}
-	fidlgenCommonDir := fmt.Sprintf("%s/garnet/go/src/fidl/compiler/backend/common", os.Getenv("FUCHSIA_DIR"))
-	actualIdentifiersDotGo, err := ioutil.ReadFile(fmt.Sprintf("%s/identifiers.go", fidlgenCommonDir))
+	fidlgenDir := fmt.Sprintf("%s/tools/fidl/lib/fidlgen", os.Getenv("FUCHSIA_DIR"))
+	actualIdentifiersDotGo, err := ioutil.ReadFile(fmt.Sprintf("%s/identifiers.go", fidlgenDir))
 	if err != nil {
 		t.Fatalf("error reading identifiers.go in fuchsia.git: %s", err)
 	}

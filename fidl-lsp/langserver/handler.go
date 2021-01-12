@@ -12,7 +12,7 @@ import (
 	"os"
 	"strings"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 	"github.com/sourcegraph/go-lsp"
 	"github.com/sourcegraph/jsonrpc2"
 
@@ -64,7 +64,7 @@ type Config struct {
 	fidlProjectPath string
 }
 
-func (c *Config) FormatRefURI(libraryName fidlcommon.LibraryName) string {
+func (c *Config) FormatRefURI(libraryName fidlgen.LibraryName) string {
 	return c.baseRefURI + libraryName.FullyQualifiedName()
 }
 

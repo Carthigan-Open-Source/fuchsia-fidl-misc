@@ -11,7 +11,7 @@ import (
 	"log"
 	"os"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -33,8 +33,8 @@ type Config struct {
 // exists (`json`), its deserialized JSON IR (`ir`), and any diagnostics on it.
 // `deps` and `files` are treated as sets.
 type Library struct {
-	name fidlcommon.LibraryName
-	deps map[fidlcommon.LibraryName]bool
+	name fidlgen.LibraryName
+	deps map[fidlgen.LibraryName]bool
 	// This library's constituent files in the form of absolute paths
 	files   map[string]bool
 	json    string
@@ -66,7 +66,7 @@ type Analyzer struct {
 
 	// A map from library name to the corresponding tmp file used for their JSON
 	// IR.
-	inputFilesJSON map[fidlcommon.LibraryName]string
+	inputFilesJSON map[fidlgen.LibraryName]string
 }
 
 // NewAnalyzer returns an Analyzer initialized with the set of CompiledLibraries
@@ -76,7 +76,7 @@ func NewAnalyzer(cfg Config) *Analyzer {
 		cfg:            cfg,
 		libs:           []*Library{},
 		inputFilesFIDL: make(map[state.FileID]string),
-		inputFilesJSON: make(map[fidlcommon.LibraryName]string),
+		inputFilesJSON: make(map[fidlgen.LibraryName]string),
 	}
 	return a
 }
@@ -91,7 +91,7 @@ func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) 
 	// importing a new set.
 
 	for _, compiledLib := range compiledLibraries {
-		name, err := fidlcommon.ReadLibraryName(compiledLib.Name)
+		name, err := fidlgen.ReadLibraryName(compiledLib.Name)
 		if err != nil {
 			log.Printf("could not import compiled library `%s`: %s\n", compiledLib.Name, err)
 			continue
@@ -111,7 +111,7 @@ func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) 
 		if !alreadyImported {
 			lib = &Library{
 				name:  name,
-				deps:  make(map[fidlcommon.LibraryName]bool, len(compiledLib.Deps)),
+				deps:  make(map[fidlgen.LibraryName]bool, len(compiledLib.Deps)),
 				files: make(map[string]bool, len(compiledLib.Files)),
 				json:  compiledLib.JSON,
 			}
@@ -124,7 +124,7 @@ func (a *Analyzer) ImportCompiledLibraries(compiledLibraries CompiledLibraries) 
 			lib.json = compiledLib.JSON
 		}
 		for _, dep := range compiledLib.Deps {
-			lib.deps[fidlcommon.MustReadLibraryName(dep)] = true
+			lib.deps[fidlgen.MustReadLibraryName(dep)] = true
 		}
 		for _, file := range compiledLib.Files {
 			// If the file is already included as a replaced tmp input file,
@@ -165,7 +165,7 @@ func (a *Analyzer) SetConfig(cfg Config) {
 // Ideally, everywhere getLibrary is called should instead use the
 // (*Analyzer).getLibraryWithFile method, since this is guaranteed to be unique.
 // Calls to getLibrary should include a comment explaining why it's necessary.
-func (a *Analyzer) getLibrary(name fidlcommon.LibraryName) (*Library, bool) {
+func (a *Analyzer) getLibrary(name fidlgen.LibraryName) (*Library, bool) {
 	for _, lib := range a.libs {
 		if lib.name == name {
 			return lib, true
@@ -180,7 +180,7 @@ func (a *Analyzer) getLibrary(name fidlcommon.LibraryName) (*Library, bool) {
 // This allows a more precise search than getLibrary, since library name + file
 // path together is guaranteed to be unique (a file only belongs to one FIDL
 // library).
-func (a *Analyzer) getLibraryWithFile(name fidlcommon.LibraryName, path state.FileID) (*Library, bool) {
+func (a *Analyzer) getLibraryWithFile(name fidlgen.LibraryName, path state.FileID) (*Library, bool) {
 	// If there is a corresponding temporary input file used by the Analyzer,
 	// use that to lookup the library in a.libs.
 	inputFilePath, hadTmpFile := a.inputFilesFIDL[path]
@@ -240,7 +240,7 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.FileID) error {
 			if !ok {
 				lib = &Library{
 					name:  libName,
-					deps:  make(map[fidlcommon.LibraryName]bool),
+					deps:  make(map[fidlgen.LibraryName]bool),
 					files: make(map[string]bool),
 					diags: make(map[state.FileID][]Diagnostic),
 				}
@@ -261,7 +261,7 @@ func (a *Analyzer) Analyze(fs *state.FileSystem, path state.FileID) error {
 		lib.files[inputFilePath] = true
 		imports := state.ParsePlatformImportsMatch(file)
 		for _, dep := range imports {
-			lib.deps[fidlcommon.LibraryName(dep.Lib)] = true
+			lib.deps[fidlgen.LibraryName(dep.Lib)] = true
 		}
 	}
 
@@ -325,7 +325,7 @@ func (a *Analyzer) inputFileToFileID(inputFilePath string) (state.FileID, error)
 // IR for the library `lib`, or, if there is not a saved JSON file, generates
 // a path. It is used for fidlc invocations and for importing libraries' JSON
 // IR.
-func (a *Analyzer) pathToJSON(lib fidlcommon.LibraryName) string {
+func (a *Analyzer) pathToJSON(lib fidlgen.LibraryName) string {
 	if path, ok := a.inputFilesJSON[lib]; ok {
 		return path
 	}

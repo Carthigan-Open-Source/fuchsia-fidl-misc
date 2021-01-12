@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -135,7 +135,7 @@ func (a *Analyzer) importLibraryWithFile(jsonPath string, path state.FileID) err
 		return err
 	}
 	// TODO: import more things? files + deps?
-	libName := fidlcommon.MustReadLibraryName(jsonIR.Name)
+	libName := fidlgen.MustReadLibraryName(jsonIR.Name)
 	lib, ok := a.getLibraryWithFile(libName, path)
 	if !ok {
 		lib = &Library{}

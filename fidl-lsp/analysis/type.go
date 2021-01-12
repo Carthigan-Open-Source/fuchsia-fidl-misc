@@ -7,7 +7,7 @@ package analysis
 import (
 	"fmt"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
@@ -18,7 +18,7 @@ import (
 // description of the type.
 func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, error) {
 	// If `sym` is a library name, return a `library`-kinded TypeInfo.
-	libName, err := fidlcommon.ReadLibraryName(sym.Name)
+	libName, err := fidlgen.ReadLibraryName(sym.Name)
 	if err == nil {
 		// TODO: We could use getLibraryWithFile here, but it would be more
 		// complicated: if this library name is a declaration, we should pass it
@@ -67,7 +67,7 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 		// This means that rather than being a declaration, symInfo is a value
 		// of an identifier type, so we lookup that type's info based on the
 		// type name.
-		typeName, err := fidlcommon.ReadName(symInfo.typeInfo.Identifier.Identifier)
+		typeName, err := fidlgen.ReadName(symInfo.typeInfo.Identifier.Identifier)
 		if err != nil {
 			return Type{}, fmt.Errorf(
 				"invalid identifier type `%s`: %s",
@@ -98,7 +98,7 @@ func (a *Analyzer) TypeOfSymbol(fs *state.FileSystem, sym state.Symbol) (Type, e
 		// This means that `sym` is a type alias to an identifier type, so we
 		// need to lookup that identifier type's info based on the type name.
 		aliasedType := symInfo.typeInfo.Identifier.TypeAlias.Type
-		typeName, err := fidlcommon.ReadName(aliasedType.Identifier.Identifier)
+		typeName, err := fidlgen.ReadName(aliasedType.Identifier.Identifier)
 		if err != nil {
 			return Type{}, fmt.Errorf(
 				"invalid identifier type `%s`: %s",

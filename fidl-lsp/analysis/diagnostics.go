@@ -9,14 +9,14 @@ import (
 	"fmt"
 	"os/exec"
 
-	fidlcommon "fidl-lsp/third_party/common"
+	"fidl-lsp/third_party/fidlgen"
 
 	"fidl-lsp/state"
 )
 
 // DiagnosticsOnLibrary retrieves the cached diagnostics for the library with
 // name `libName` including the file `path`.
-func (a *Analyzer) DiagnosticsOnLibrary(libName fidlcommon.LibraryName, path state.FileID) (map[state.FileID][]Diagnostic, error) {
+func (a *Analyzer) DiagnosticsOnLibrary(libName fidlgen.LibraryName, path state.FileID) (map[state.FileID][]Diagnostic, error) {
 	lib, ok := a.getLibraryWithFile(libName, path)
 	if !ok {
 		return nil, fmt.Errorf("could not find library `%s`", libName)

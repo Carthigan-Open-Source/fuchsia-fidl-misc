@@ -219,6 +219,7 @@ function parse(tokens) {
         return v1.type === v2.type && v1.width === v2.width;
       case "struct":
         return v1.type === v2.type
+          && v1.fields.length == v2.fields.length
           && v1.fields.every((f, i) => sameType(f, v2.fields[i]));
       case "array":
         return v1.type === v2.type && v1.fields.length === v2.fields.length
@@ -247,6 +248,7 @@ function parse(tokens) {
             return false;
           }
         }
+        return true;
       case "union":
         return v1.type === v2.type &&
           (v1.fields.length === 0 || v2.fields.length === 0

@@ -19,8 +19,8 @@ pad(N) --> { N =:= 0 } -> [].
 pad(N) --> { N > 0 } -> [p], pad(N - 1).
 
 /* encode_struct */
-encode_struct([], 0) --> encode(b1).
-encode_struct([], N) --> { N > 0}, [].
+encode_struct([], N) --> { N =:= 0 } -> encode(b1).
+encode_struct([], N) --> { N > 0} -> [].
 encode_struct([H|T], Offset) -->
     {
         align(H, Alignment),

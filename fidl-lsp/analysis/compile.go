@@ -42,6 +42,7 @@ func (a *Analyzer) compile(fs *state.FileSystem, path state.FileID) (compileResu
 	jsonPath = a.pathToJSON(libraryName)
 
 	args := append([]string{"--format=json"}, "--json", jsonPath)
+	args = append(args, "--experimental", "allow_new_syntax")
 	files, err := a.FindDeps(fs, path)
 	if err != nil {
 		return compileResult{}, fmt.Errorf("could not find dependencies of file `%s`: %s", path, err)

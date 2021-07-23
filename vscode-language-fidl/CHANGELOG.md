@@ -53,3 +53,7 @@
   - Update language server for compatibility with updated FIDL JSON IR
   - Update out of date path to FIDL tools
   - Update third_party/fidlgen which was out of date with fuchsia.git
+
+# v0.4.0
+
+- Update to handle new syntax from [RFC-0050](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0050_syntax_revamp)

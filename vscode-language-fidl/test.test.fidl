@@ -1,0 +1,87 @@
+// A test file used to try and hit all of the syntax highlighting edge cases.
+// This file doesn't necessarily compile/represent valid FIDL syntax.
+library highlighting.test;
+
+const foo uint8 = 5;
+
+const hi string = "hi";
+
+alias Foo = foo.bar.baz;
+
+alias OptionalChannel = zx.handle:<CHANNEL, zx.rights.DUPLICATE, optional>;
+
+// hi
+type Foo = struct {};
+type Foo2 = resource struct {};
+type Bar = resource flexible union {};
+
+type Foo = flexible enum : uint32 {}; //
+
+@foobar
+type Foo = struct {
+    f1 Bar;
+    @barfoo
+    f2 flexible union {
+        // hi
+        1: u1 Bar; // hi
+        2: u2 vector<Foo>:<MY_SIZE, optional>;
+        3: u3 struct {};
+        @foobar
+        4: reserved;
+    };
+    f3 vector<struct {
+        // hi
+        f33 Bar;
+    }>:<10, optional>; // hi
+    // hi
+    f4 array<enum : uint32 { // hi
+        // hi
+        FOO = 1;
+        BAR = 2;
+    }, 5>;
+    f5 bits {
+        FOO = 0x01;
+        BAR = 0x02;
+    };
+};
+
+@foobar("hi")
+protocol Foo {
+    compose foo.bar.baz;
+
+    Foo(struct {});
+    Foo() -> ();
+    Foo(struct {
+        f1 uint8;
+    }) -> (struct {
+        f2 uint8;
+    }) -> (union {
+        1: f1 uint8;
+        2: f2 struct {
+            foo Bar;
+        };
+    }) error uint32;
+
+    // hi
+    @foo
+    @foo_bar("hi")
+    @baz("hi", "bye")
+    Foo(struct {
+        f1 uint8;
+    }) -> (struct {
+        f2 uint8;
+    });
+
+    Foo(struct {
+        f1 Bar;
+        f2 uint8;
+        f3 vector<Bar>:10;
+    });
+
+    -> Foo();
+    -> Foo(struct {
+        // hi
+        f1 Bar; //hi
+        f2 uint8;
+    });
+};

@@ -178,6 +178,17 @@ function one_of_words(...words: string[]) {
   return word(one_of(...words));
 }
 
+function comma_separated(pat: Pattern): NamedPattern {
+  return new NamedPattern(`(?:${pat})(?:,\\s*${pat})*`, [
+    ..._names(pat),
+    ..._names(pat),
+  ]);
+}
+
+function zero_or_more(pat: Pattern): NamedPattern {
+  return new NamedPattern(`(?:${pat}\\s*)*`, _names(pat));
+}
+
 function optional(pat: Pattern): NamedPattern {
   return new NamedPattern(`(?:${pat})?`, _names(pat));
 }
@@ -188,21 +199,6 @@ function word(word: Pattern): NamedPattern {
 
 function named(pat: Pattern, name: string) {
   return new NamedPattern(`(${pat})`, [name, ..._names(pat)]);
-}
-
-function recursive_group(
-  context_name: string,
-  group_name: string,
-  body: Pattern
-): NamedPattern {
-  return new NamedPattern(`(?<${group_name}>${body})`, [
-    context_name,
-    ..._names(body),
-  ]);
-}
-
-function recursive_group_reference(group_name: string): Pattern {
-  return String.raw`\g<${group_name}>`;
 }
 
 const NUMERIC_LITERAL = named(
@@ -224,12 +220,6 @@ const COMPOUND_IDENTIFIER = new NamedPattern(
 const CONSTANT = one_of(LITERAL, COMPOUND_IDENTIFIER);
 const NUMERIC_CONSTANT = one_of(NUMERIC_LITERAL, COMPOUND_IDENTIFIER);
 
-const NULLABLE = named("[?]", "punctuation.nullable");
-
-function nullable(pat: Pattern): Pattern {
-  return seq(pat, NULLABLE);
-}
-
 function angle_brackets(contents: Pattern) {
   const scope = "punctuation.bracket.angle";
   return seq(named("<", scope), contents, named(">", scope));
@@ -237,10 +227,6 @@ function angle_brackets(contents: Pattern) {
 
 function keyword(keyword: string, name: string = "keyword.control") {
   return word(named(keyword, name));
-}
-
-function type_keyword(type_name: string) {
-  return keyword(type_name, "storage.type.basic");
 }
 
 function modifier_keyword(modifier: string) {
@@ -264,120 +250,109 @@ const primitive_types = [
   "uint32",
   "uint64",
 ];
-const handle_types = [
-  "bti",
-  "channel",
-  "debuglog",
-  "event",
-  "eventpair",
-  "fifo",
-  "guest",
-  "interrupt",
-  "job",
-  "port",
-  "process",
-  "profile",
-  "resource",
-  "socket",
-  "thread",
-  "timer",
-  "vmar",
-  "vmo",
-];
+
 const PRIMITIVE_TYPE = named(
   one_of_words(...primitive_types),
-  "storage.type.basic"
-);
-const HANDLE_TYPE = named(
-  nullable(
-    seq(word("handle"), optional(angle_brackets(one_of_words(...handle_types))))
-  ),
   "storage.type.basic"
 );
 const EOL = new NamedPattern("(;)", ["punctuation.terminator"]);
 const LIBRARY_NAME = named(COMPOUND_IDENTIFIER, "entity.name.type");
 const LOCAL_TYPE = named(IDENTIFIER, "entity.name.type");
+const LAYOUT_REFERENCE = named(COMPOUND_IDENTIFIER, "entity.name.type");
 const VARIABLE = named(IDENTIFIER, "variable");
 
-const LOOKAHEAD_IDENTIFIER = "(?=[a-zA-Z_@])";
-
 const ATTRIBUTE = seq(
+  "@",
   named(IDENTIFIER, "support.variable"),
-  optional(seq("=", STRING_LITERAL))
+  optional(seq("\\(", comma_separated(STRING_LITERAL), "\\)"))
 );
 
-const ATTRIBUTES = block({
-  name: "meta.attrbutes",
-  begin: String.raw`\[`,
-  end: String.raw`\]`,
-  patterns: [ATTRIBUTE],
-});
-
-const TYPE_CONSTRAINT = seq(
-  separator(":"),
-  one_of(NUMERIC_LITERAL, COMPOUND_IDENTIFIER)
-);
-
-const TYPE_CONSTRUCTOR = recursive_group(
-  "entity.name.type",
-  "type-constructor",
-  seq(
-    one_of(
-      PRIMITIVE_TYPE,
-      HANDLE_TYPE,
-      seq(
-        one_of(
-          type_keyword("vector"),
-          type_keyword("array"),
-          type_keyword("request"),
-          named(word("string"), "storage.type.basic"),
-          COMPOUND_IDENTIFIER
-        ),
-        optional(angle_brackets(recursive_group_reference("type-constructor"))),
-        optional(TYPE_CONSTRAINT),
-        optional(NULLABLE)
-      )
-    )
+const MODIFIERS = zero_or_more(
+  one_of(
+    modifier_keyword("strict"),
+    modifier_keyword("flexible"),
+    modifier_keyword("resource")
   )
 );
 
-const STRICTNESS = optional(
-  one_of(modifier_keyword("strict"), modifier_keyword("flexible"))
+const ORDINAL = seq(NUMERIC_LITERAL, separator(":"));
+
+const LAYOUT_KIND = one_of(
+  keyword("union"),
+  keyword("struct"),
+  keyword("table"),
+  keyword("enum"),
+  keyword("bits")
 );
 
-const RESOURCENESS = optional(modifier_keyword("resource"));
+const SUBTYPE = seq(separator(":"), LAYOUT_REFERENCE);
+
+const NON_RECURSIVE_PARAMETERS = angle_brackets(comma_separated(CONSTANT));
+
+const TYPE_CONSTRAINT = named(CONSTANT, "storage.type.constraint");
+
+const TYPE_CONSTRAINTS = seq(
+  ":",
+  one_of(TYPE_CONSTRAINT, angle_brackets(comma_separated(TYPE_CONSTRAINT)))
+);
+const LAYOUT_VALUE_MEMBER = seq(
+  VARIABLE,
+  separator("="),
+  NUMERIC_CONSTANT,
+  EOL
+);
 
 // Checks
+
+const INLINE_LAYOUT_PREFIX = seq(
+  MODIFIERS,
+  LAYOUT_KIND,
+  optional(SUBTYPE),
+  "{"
+);
+
+comma_separated("[a-zA-Z]+").assert("foo, bar");
 
 COMPOUND_IDENTIFIER.assert("foo");
 COMPOUND_IDENTIFIER.assert("foo_bar");
 COMPOUND_IDENTIFIER.assert("foo.bar.baz");
 
-TYPE_CONSTRUCTOR.assert("string");
-TYPE_CONSTRUCTOR.assert("string?");
-TYPE_CONSTRUCTOR.assert("string:2");
-TYPE_CONSTRUCTOR.assert("string:MAX_LEN");
-TYPE_CONSTRUCTOR.assert("string:2?");
-TYPE_CONSTRUCTOR.assert("string:MAX_LEN?");
-
 NUMERIC_LITERAL.assert("-42");
 NUMERIC_LITERAL.assert("0x12345deadbeef");
 NUMERIC_LITERAL.assert("0b101110");
 
-TYPE_CONSTRUCTOR.assert("handle");
-TYPE_CONSTRUCTOR.assert("handle?");
-TYPE_CONSTRUCTOR.assert("handle<socket>");
-TYPE_CONSTRUCTOR.assert("handle<debuglog>?");
+MODIFIERS.assert("strict resource");
+MODIFIERS.assert("flexible");
 
-TYPE_CONSTRUCTOR.assert("foo.bar.myvectoralias<uint8>:8");
+NON_RECURSIVE_PARAMETERS.assert("<Foo, 3>");
 
+TYPE_CONSTRAINTS.assert(":optional");
+TYPE_CONSTRAINTS.assert(":MAX_SIZE");
+TYPE_CONSTRAINTS.assert(":<MAX_SIZE, optional>");
+TYPE_CONSTRAINTS.assert(":<CHANNEL, zx.rights.DUPLICATE, optional>");
+
+LAYOUT_VALUE_MEMBER.assert("FOO = 0b01;");
+
+INLINE_LAYOUT_PREFIX.assert("resource flexible struct {");
+INLINE_LAYOUT_PREFIX.assert("strict enum : int32 {");
+
+ATTRIBUTE.assert("@foo");
+ATTRIBUTE.assert('@foo("bar")');
+ATTRIBUTE.assert('@foo("bar", "baz")');
+
+const WITH_COMMENTS_AND_ATTRIBUTES = [
+  include("comments"),
+  include("attributes"),
+];
+
+// TODO: support expressions and handle rights
 // TODO: support attributes
 const tmLanguage: TmLanguage = {
   $schema: tmSchema,
   name: "FIDL",
   scopeName: "source.fidl",
   patterns: [
-    include("comments"),
+    ...WITH_COMMENTS_AND_ATTRIBUTES,
 
     // Library declaration
     match("meta.library", seq(keyword("library"), LIBRARY_NAME, EOL)),
@@ -388,14 +363,16 @@ const tmLanguage: TmLanguage = {
       "meta.library",
       seq(keyword("using"), LIBRARY_NAME, keyword("as"), LOCAL_TYPE, EOL)
     ),
+
+    // Aliases: an aliased type can only be a layout reference, and cannot be re-parameterized
     match(
-      "meta.library",
+      "meta.type-alias",
       seq(
-        one_of(keyword("using"), keyword("alias")),
-        LOCAL_TYPE,
+        keyword("alias"),
+        named(IDENTIFIER, "variable.alias"),
         separator("="),
-        TYPE_CONSTRUCTOR,
-        EOL
+        LAYOUT_REFERENCE,
+        optional(TYPE_CONSTRAINTS)
       )
     ),
 
@@ -404,8 +381,8 @@ const tmLanguage: TmLanguage = {
       "meta.const",
       seq(
         keyword("const"),
-        named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "storage.type"),
         named(IDENTIFIER, "variable.constant"),
+        named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "storage.type"),
         separator("="),
         one_of(CONSTANT, NUMERIC_CONSTANT),
         EOL
@@ -418,64 +395,13 @@ const tmLanguage: TmLanguage = {
       begin: seq(keyword("protocol"), LOCAL_TYPE, "{"),
       end: "}",
       patterns: [
-        ATTRIBUTES,
+        ...WITH_COMMENTS_AND_ATTRIBUTES,
         seq(keyword("compose"), named(COMPOUND_IDENTIFIER, "entity.name.type")),
         include("method"),
-        include("comments"),
       ],
     }),
 
-    // Enums
-    block({
-      name: "meta.enum-block",
-      begin: seq(
-        STRICTNESS,
-        keyword("enum"),
-        LOCAL_TYPE,
-        optional(seq(separator(":"), TYPE_CONSTRUCTOR)),
-        "{"
-      ),
-      end: "}",
-      patterns: [include("enum-member"), include("comments")],
-    }),
-
-    // Bits
-    block({
-      name: "meta.bits-block",
-      begin: seq(
-        STRICTNESS,
-        keyword("bits"),
-        LOCAL_TYPE,
-        optional(seq(separator(":"), TYPE_CONSTRUCTOR)),
-        "{"
-      ),
-      end: "}",
-      patterns: [include("enum-member"), include("comments")],
-    }),
-
-    // Struct
-    block({
-      name: "meta.struct-block",
-      begin: seq(RESOURCENESS, keyword("struct"), LOCAL_TYPE, "{"),
-      end: "}",
-      patterns: [include("struct-member"), include("comments")],
-    }),
-
-    // Table
-    block({
-      name: "meta.table-block",
-      begin: seq(RESOURCENESS, keyword("table"), LOCAL_TYPE, "{"),
-      end: "}",
-      patterns: [include("table-member"), include("comments")],
-    }),
-
-    // Union and XUnion
-    block({
-      name: "meta.union-block",
-      begin: seq(STRICTNESS, RESOURCENESS, keyword("union"), LOCAL_TYPE, "{"),
-      end: "}",
-      patterns: [include("union-member"), include("comments")],
-    }),
+    include("layout-introduction"),
   ],
   repository: {
     comments: {
@@ -485,89 +411,136 @@ const tmLanguage: TmLanguage = {
         match("comment.line.double-slash", "//.*\\n"),
       ],
     },
+    attributes: {
+      patterns: [match("meta.attribute", ATTRIBUTE)],
+    },
     method: {
       patterns: [
         block({
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),
-          end: seq(optional(seq(keyword("error"), TYPE_CONSTRUCTOR)), EOL),
-          patterns: [include("method-arguments"), separator("->")],
-        }),
-        block({
-          name: "meta.method.event",
-          begin: seq(
-            separator("->"),
-            named(IDENTIFIER, "entity.name.function"),
-            "[(]"
-          ),
-          end: seq("[)]", EOL),
-          patterns: [include("method-argument")],
-        }),
-      ],
-    },
-    "method-arguments": {
-      patterns: [
-        block({
-          name: "meta.method.arguments",
-          begin: "\\(",
-          end: "\\)",
-          patterns: [include("method-argument")],
+          // TODO: support anonymous layout errors
+          end: seq(optional(seq(keyword("error"), LAYOUT_REFERENCE)), EOL),
+          patterns: [include("method-argument"), separator("->")],
         }),
       ],
     },
     "method-argument": {
       patterns: [
         block({
-          name: "meta.method.argument",
-          begin: LOOKAHEAD_IDENTIFIER,
-          end: seq(named(IDENTIFIER, "variable.name"), "(?:(?:,)|(?=\\)))"),
-          patterns: [TYPE_CONSTRUCTOR, named(IDENTIFIER, "variable.parameter")],
+          name: "meta.method.arguments",
+          begin: seq("\\(", INLINE_LAYOUT_PREFIX),
+          end: "}\\)",
+          patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
       ],
     },
-    "enum-member": {
+    "layout-introduction": block({
+      name: "meta.inline-layout-block",
+      begin: seq(
+        keyword("type"),
+        LOCAL_TYPE,
+        separator("="),
+        INLINE_LAYOUT_PREFIX
+      ),
+      end: "}",
+      patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
+    }),
+    "layout-member": {
+      patterns: [
+        include("layout-member-inline"),
+        include("layout-member-default"),
+        include("layout-member-reference"),
+        include("layout-member-inline-arg"),
+        include("layout-member-value"),
+        include("layout-member-reserved"),
+      ],
+    },
+    // a member that contains an inline layout, e.g. `foo struct { ... };
+    "layout-member-inline": {
+      patterns: [
+        block({
+          name: "meta.layout.member",
+          begin: seq(optional(ORDINAL), VARIABLE, INLINE_LAYOUT_PREFIX),
+          end: seq(
+            "}",
+            // no user-defined layouts currently accept parameters, so don't
+            // worry about syntax highlighting for them yet; just check for
+            // constraints
+            optional(TYPE_CONSTRAINTS),
+            EOL
+          ),
+          patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
+        }),
+      ],
+    },
+    // a member with a default value, e.g. `foo uint8 = 3;`, only applies to
+    // structs
+    // based on the current types that can have a default value specified, we
+    // don't need to account for inline layouts or parameterized layouts here
+    "layout-member-default": {
       patterns: [
         match(
-          "meta.enum.member",
-          seq(VARIABLE, separator("="), NUMERIC_CONSTANT, EOL)
+          "meta.layout.struct.member",
+          seq(VARIABLE, PRIMITIVE_TYPE, separator("="), CONSTANT, EOL)
         ),
       ],
     },
-    "struct-member": {
+    // a member that references another type, e.g. `foo bar<...>:<...>;`
+    "layout-member-reference": {
       patterns: [
-        match("meta.struct.member", seq(TYPE_CONSTRUCTOR, VARIABLE, EOL)),
         match(
-          "meta.struct.member",
-          seq(TYPE_CONSTRUCTOR, VARIABLE, separator("="), CONSTANT, EOL)
+          "meta.layout.member",
+          seq(
+            optional(ORDINAL),
+            VARIABLE,
+            LAYOUT_REFERENCE,
+            optional(NON_RECURSIVE_PARAMETERS),
+            optional(TYPE_CONSTRAINTS),
+            EOL
+          )
         ),
       ],
     },
-    "table-member": {
+    // a member with a layout parameter that is an inline layout, e.g.
+    // `foo bar<struct {...}, ...>:<...>;
+    "layout-member-inline-arg": {
+      patterns: [
+        // currently the only valid placement for a type layout parameter is the
+        // first parameter, so take advantage of this fact to simplify this rule
+        block({
+          name: "meta.layout.member",
+          begin: seq(
+            optional(ORDINAL),
+            VARIABLE,
+            LAYOUT_REFERENCE,
+            "<",
+            INLINE_LAYOUT_PREFIX
+          ),
+          end: seq(
+            // the rest of the layout parameters (i.e. array size)
+            optional(seq(",", CONSTANT)),
+            ">",
+            optional(TYPE_CONSTRAINTS),
+            EOL
+          ),
+          patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
+        }),
+      ],
+    },
+    // a member that specifies a value, e.g. `foo = 1;`, only applies to bits
+    // and enums
+    "layout-member-value": {
+      patterns: [match("meta.layout.value-member", LAYOUT_VALUE_MEMBER)],
+    },
+    // the reserved member, e.g. `1: reserved;`, only applies to unions and tables
+    "layout-member-reserved": {
       patterns: [
         match(
-          "meta.table.member",
-          seq(NUMERIC_LITERAL, separator(":"), TYPE_CONSTRUCTOR, VARIABLE, EOL)
-        ),
-        match(
-          "meta.table.reserved",
+          "meta.layout.reserved-member",
           seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL)
         ),
       ],
-    },
-    "union-member": {
-      patterns: [
-        match(
-          "meta.union.member",
-          seq(NUMERIC_LITERAL, separator(":"), TYPE_CONSTRUCTOR, VARIABLE, EOL)
-        ),
-        match(
-          "meta.union.member.reserved",
-          seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL)
-        ),
-      ],
-    },
-    attributes: {
-      patterns: [],
     },
   },
 };

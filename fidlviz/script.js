@@ -688,7 +688,7 @@ function format(tree) {
 
     const flushOutOfLine = () => {
       let combined = [];
-      for (thunk of thunks) {
+      for (const thunk of thunks) {
         const ranges = thunk();
         if (ranges !== undefined) {
           node.outputRanges.push(...ranges);
@@ -744,7 +744,7 @@ function formatBytes(tree) {
 
   // Get the position just after pos, to avoid including whitespace in ranges.
   function justAfter({row, col}) {
-    if (col < rowLengths[row]) {
+    if (row >= rowLengths.length || col < rowLengths[row]) {
       return {row, col: col + 1};
     }
     return {row: row + 1, col: 0};
@@ -787,7 +787,7 @@ function formatBytes(tree) {
         });
         const flushOutOfLine = () => {
           let combined = [];
-          for (thunk of thunks) {
+          for (const thunk of thunks) {
             const ranges = thunk();
             if (ranges !== undefined) {
               node.outputRanges.push(...ranges);
@@ -1729,7 +1729,7 @@ function main() {
   const $splitContainer = document.getElementById("SplitContainer");
   const $splitter = document.getElementById("Splitter");
 
-  for (editor of [$inputEditor, $outputEditor]) {
+  for (const editor of [$inputEditor, $outputEditor]) {
     // We use Ctrl-[ and Ctrl-] to move the slider.
     editor.commands.removeCommand('blockindent');
     editor.commands.removeCommand('blockoutdent');

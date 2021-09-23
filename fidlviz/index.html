@@ -45,9 +45,17 @@
                     <div id="OutputPart" class="split-item split-item--second">
                         <div class="part-header">
                             <h2 id="OutputTitle" class="part-title">&nbsp;</h2>
-                            <input id="OutputSlider" class="slider"
-                            type="range" min="1" max="8"
-                            value="8" list="Tickmarks">
+                            <div class="part-form">
+                                <div id="OutputV2Control">
+                                    <input id="OutputV2Checkbox" type="checkbox" checked>
+                                    <label for="OutputV2Checkbox">Use V2 wire format</label>
+                                </div>
+                                <div>
+                                    <input id="OutputSlider" class="slider"
+                                        type="range" min="1" max="8"
+                                        value="8" list="Tickmarks">
+                                </div>
+                            </div>
                         </div>
                         <div id="OutputEditor" class="editor"></div>
                     </div>

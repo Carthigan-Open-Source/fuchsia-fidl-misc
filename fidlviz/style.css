@@ -96,6 +96,12 @@ body {
     text-overflow: ellipsis;
 }
 
+.part-form {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
 .button--active {
     font-weight: bold;
 }

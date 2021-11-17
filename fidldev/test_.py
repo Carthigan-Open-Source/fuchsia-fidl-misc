@@ -43,7 +43,7 @@ TEST_GROUPS = [
     (
         'fidlgen', (
             [
-                *[startswith(p) for p in util.ALL_FIDLGEN_DIRS], 
+                *[startswith(p) for p in util.ALL_FIDLGEN_DIRS],
                 startswith(util.FIDL_TESTDATA_DIR)
             ],
             util.FIDLGEN_TEST_TARGETS, None)),
@@ -112,7 +112,6 @@ TEST_GROUPS = [
                 util.GIDL_TEST_TARGET,
                 util.GO_CONFORMANCE_TEST_TARGET,
                 util.HLCPP_CONFORMANCE_TEST_TARGET,
-                util.HLCPP_HOST_CONFORMANCE_TEST_TARGET,
                 util.LLCPP_CONFORMANCE_TEST_TARGET,
                 util.RUST_CONFORMANCE_TEST_TARGET,
                 # dart conformance is bundled into the rest of the tests

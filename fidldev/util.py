@@ -27,7 +27,7 @@ ALL_FIDLGEN_DIRS = [
 
 TEST_FIDLC = os.path.join(BUILD_DIR, 'host_x64/fidl-compiler')
 FIDLC_GOLDEN_TEST_TARGET = '//tools/fidl/fidlc'
-FIDLGEN_TEST_TARGETS = ['//' + path for path in FIDLGEN_BACKEND_DIRS.keys()]
+FIDLGEN_TEST_TARGETS = ['//tools/fidl/' + path for path in FIDLGEN_BACKEND_DIRS.keys()]
 HLCPP_TEST_TARGET = '//sdk/lib/fidl'
 LLCPP_TEST_TARGET = '//src/lib/fidl/llcpp'
 C_TEST_TARGET = '//src/lib/fidl/c'
@@ -42,10 +42,9 @@ RUST_TEST_TARGET = '//src/lib/fidl/rust'
 DART_TEST_TARGET = '//src/tests/fidl/dart_bindings_test'
 GIDL_TEST_TARGET = '//tools/fidl/gidl'
 
-HLCPP_CONFORMANCE_TEST_TARGET = 'fidl-hlcpp-conformance-test'
-HLCPP_HOST_CONFORMANCE_TEST_TARGET = 'fidl_cpp_host_conformance_test'
-LLCPP_CONFORMANCE_TEST_TARGET = 'fidl_llcpp_conformance_test'
-GO_CONFORMANCE_TEST_TARGET = 'fidl_go_conformance'
+HLCPP_CONFORMANCE_TEST_TARGET = 'fidl_hlcpp_conformance_tests'
+LLCPP_CONFORMANCE_TEST_TARGET = 'fidl_llcpp_conformance_tests'
+GO_CONFORMANCE_TEST_TARGET = 'fidl_go_conformance_tests'
 RUST_CONFORMANCE_TEST_TARGET = 'fidl_rust_conformance_tests'
 
 HLCPP_RUNTIME = 'sdk/lib/fidl'

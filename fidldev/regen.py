@@ -50,7 +50,7 @@ def regen_changed(changed_files, dry_run):
         if file_.startswith(util.FIDLDOC_DIR):
             regen.add('fidldoc')
         if file_.startswith(util.FIDLGEN_LIB_DIR):
-            regen.extend(util.FIDLGEN_BACKEND_DIRS.keys())
+            regen.update(util.FIDLGEN_BACKEND_DIRS.keys())
         if file_.startswith(util.FIDLGEN_CPP_LIB_DIR):
             regen.add('fidlgen_hlcpp')
             regen.add('fidlgen_llcpp')

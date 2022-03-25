@@ -32,7 +32,7 @@ alias OptionalChannel = zx.handle:optional;
 alias OptionalChannelWithRights = zx.handle:<CHANNEL, zx.rights.DUPLICATE, optional>;
 
 type HandleConstraints = resource struct {
-    a zx.handle:VMO;
+    a @foo("baz") zx.handle:VMO;
     b zx.handle:<VMO>;
     c zx.handle:<VMO, zx.rights.DUPLICATE | zx.rights.READ>;
     d zx.handle:<VMO | CHANNEL, zx.rights.DUPLICATE | zx.rights.READ>;
@@ -107,12 +107,12 @@ protocol Foo {
     @foo_bar("hi")
     @foo_bar(a=1, b=2, c = "hello", d=Bits.A)
     @bar_foo(a=true)
-    Foo(struct {
+    Foo(@generated_name("some_name") struct {
         f1 uint8;
     }) -> (struct {
         f2 uint8;
         f3 string:optional = "abc";
-    });
+    }) error Bar;
 
     Foo(struct {
         f1 Bar;
@@ -134,7 +134,7 @@ protocol Foo {
         // hi
         f1 Bar; //hi
         f2 uint8;
-    });
+    }) error enum : uint32 {};
 
     Foo(Foo2) -> (Bar);
 };

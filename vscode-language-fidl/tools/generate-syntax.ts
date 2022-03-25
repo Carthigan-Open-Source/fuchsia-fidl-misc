@@ -429,9 +429,13 @@ const tmLanguage: TmLanguage = {
         block({
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),
-          // TODO: support anonymous layout errors
-          end: seq(optional(seq(keyword("error"), LAYOUT_REFERENCE)), EOL),
-          patterns: [include("method-argument"), separator("->")],
+          end: EOL,
+          patterns: [
+            include("method-argument"),
+            separator("->"),
+            keyword("error"),
+            include("type-constructor"),
+          ],
         }),
       ],
     },
@@ -459,7 +463,8 @@ const tmLanguage: TmLanguage = {
           name: "meta.method.arguments",
           begin: "\\(",
           end: "\\)",
-          patterns: [include("type-constructor")],
+          patterns: [
+            ...WITH_COMMENTS_AND_ATTRIBUTES, include("type-constructor")],
         }),
       ],
     },
@@ -572,7 +577,7 @@ const tmLanguage: TmLanguage = {
           name: "meta.layout.ordinaled-member",
           begin: seq(ORDINAL, VARIABLE),
           end: EOL,
-          patterns: [include("type-constructor")],
+          patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("type-constructor")],
         }),
       ],
     },
@@ -584,6 +589,7 @@ const tmLanguage: TmLanguage = {
           begin: VARIABLE,
           end: EOL,
           patterns: [
+            ...WITH_COMMENTS_AND_ATTRIBUTES,
             include("type-constructor"),
             include("default-value"),
           ],

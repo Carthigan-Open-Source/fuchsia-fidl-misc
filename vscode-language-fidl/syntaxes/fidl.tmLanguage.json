@@ -268,15 +268,9 @@
                             "name": "entity.name.function"
                         }
                     },
-                    "end": "(?:\\b(error)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(;)",
+                    "end": "(;)",
                     "endCaptures": {
                         "1": {
-                            "name": "keyword.control"
-                        },
-                        "2": {
-                            "name": "entity.name.type"
-                        },
-                        "3": {
                             "name": "punctuation.terminator"
                         }
                     },
@@ -291,6 +285,17 @@
                                     "name": "punctuation.separator"
                                 }
                             }
+                        },
+                        {
+                            "match": "\\b(error)\\b",
+                            "captures": {
+                                "1": {
+                                    "name": "keyword.control"
+                                }
+                            }
+                        },
+                        {
+                            "include": "#type-constructor"
                         }
                     ]
                 }
@@ -371,6 +376,12 @@
                     "end": "\\)",
                     "endCaptures": {},
                     "patterns": [
+                        {
+                            "include": "#comments"
+                        },
+                        {
+                            "include": "#attributes"
+                        },
                         {
                             "include": "#type-constructor"
                         }
@@ -639,6 +650,12 @@
                     },
                     "patterns": [
                         {
+                            "include": "#comments"
+                        },
+                        {
+                            "include": "#attributes"
+                        },
+                        {
                             "include": "#type-constructor"
                         }
                     ]
@@ -662,6 +679,12 @@
                         }
                     },
                     "patterns": [
+                        {
+                            "include": "#comments"
+                        },
+                        {
+                            "include": "#attributes"
+                        },
                         {
                             "include": "#type-constructor"
                         },

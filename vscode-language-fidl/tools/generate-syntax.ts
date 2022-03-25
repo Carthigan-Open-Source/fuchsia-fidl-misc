@@ -295,12 +295,6 @@ const TYPE_CONSTRAINTS = seq(
   ":",
   one_of(TYPE_CONSTRAINT, angle_brackets(comma_separated(TYPE_CONSTRAINT)))
 );
-const LAYOUT_VALUE_MEMBER = seq(
-  VARIABLE,
-  separator("="),
-  NUMERIC_CONSTANT,
-  EOL
-);
 
 // Checks
 
@@ -321,6 +315,9 @@ NUMERIC_LITERAL.assert("-42");
 NUMERIC_LITERAL.assert("0x12345deadbeef");
 NUMERIC_LITERAL.assert("0b101110");
 
+NUMERIC_CONSTANT.assert("0");
+NUMERIC_CONSTANT.assert("ABC");
+
 MODIFIERS.assert("strict resource");
 MODIFIERS.assert("flexible");
 
@@ -330,8 +327,6 @@ TYPE_CONSTRAINTS.assert(":optional");
 TYPE_CONSTRAINTS.assert(":MAX_SIZE");
 TYPE_CONSTRAINTS.assert(":<MAX_SIZE, optional>");
 TYPE_CONSTRAINTS.assert(":<CHANNEL, zx.rights.DUPLICATE, optional>");
-
-LAYOUT_VALUE_MEMBER.assert("FOO = 0b01;");
 
 INLINE_LAYOUT_PREFIX.assert("resource flexible struct {");
 INLINE_LAYOUT_PREFIX.assert("strict enum : int32 {");
@@ -345,7 +340,7 @@ const WITH_COMMENTS_AND_ATTRIBUTES = [
   include("attributes"),
 ];
 
-// TODO: support expressions and handle rights
+// TODO: support handle rights
 // TODO: support attributes
 const tmLanguage: TmLanguage = {
   $schema: tmSchema,
@@ -377,17 +372,17 @@ const tmLanguage: TmLanguage = {
     ),
 
     // Const declaration
-    match(
-      "meta.const",
-      seq(
+    block({
+      name: "meta.const",
+      begin: seq(
         keyword("const"),
         named(IDENTIFIER, "variable.constant"),
         named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "storage.type"),
         separator("="),
-        one_of(CONSTANT, NUMERIC_CONSTANT),
-        EOL
-      )
-    ),
+      ),
+      end: EOL,
+      patterns: [include("const-value")],
+    }),
 
     // Protocols
     block({
@@ -423,6 +418,18 @@ const tmLanguage: TmLanguage = {
           end: seq(optional(seq(keyword("error"), LAYOUT_REFERENCE)), EOL),
           patterns: [include("method-argument"), separator("->")],
         }),
+      ],
+    },
+    "const-value": {
+      patterns: [
+        match("meta.separator", separator("\\|")),
+        match("storage.type.operand", CONSTANT),
+      ],
+    },
+    "numeric-const-value": {
+      patterns: [
+        match("meta.separator", separator("\\|")),
+        match("storage.type.operand", NUMERIC_CONSTANT),
       ],
     },
     "method-argument": {
@@ -480,10 +487,12 @@ const tmLanguage: TmLanguage = {
     // don't need to account for inline layouts or parameterized layouts here
     "layout-member-default": {
       patterns: [
-        match(
-          "meta.layout.struct.member",
-          seq(VARIABLE, PRIMITIVE_TYPE, separator("="), CONSTANT, EOL)
-        ),
+        block({
+          name: "meta.layout.struct-member",
+          begin: seq(VARIABLE, PRIMITIVE_TYPE, separator("=")),
+          end: EOL,
+          patterns: [include("const-value")],
+        }),
       ],
     },
     // a member that references another type, e.g. `foo bar<...>:<...>;`
@@ -531,7 +540,17 @@ const tmLanguage: TmLanguage = {
     // a member that specifies a value, e.g. `foo = 1;`, only applies to bits
     // and enums
     "layout-member-value": {
-      patterns: [match("meta.layout.value-member", LAYOUT_VALUE_MEMBER)],
+      patterns: [
+        block({
+          name: "meta.layout.value-member",
+          begin: seq(
+            VARIABLE,
+            separator("="),
+          ),
+          end: EOL,
+          patterns: [include("numeric-const-value")],
+        }),
+      ],
     },
     // the reserved member, e.g. `1: reserved;`, only applies to unions and tables
     "layout-member-reserved": {

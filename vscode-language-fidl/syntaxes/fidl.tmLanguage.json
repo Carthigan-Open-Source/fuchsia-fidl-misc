@@ -122,8 +122,8 @@
         },
         {
             "name": "meta.const.fidl",
-            "match": "\\b(const)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*((?:@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*|(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)))\\s*(=)\\s*(?:(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)|(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))\\s*(;)",
-            "captures": {
+            "begin": "\\b(const)\\b\\s*(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*((?:@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*|(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)))\\s*(=)",
+            "beginCaptures": {
                 "1": {
                     "name": "keyword.control"
                 },
@@ -138,23 +138,19 @@
                 },
                 "5": {
                     "name": "punctuation.separator"
-                },
-                "6": {
-                    "name": "constant.numeric"
-                },
-                "7": {
-                    "name": "constant.language"
-                },
-                "8": {
-                    "name": "string.quoted.double"
-                },
-                "9": {
-                    "name": "constant.numeric"
-                },
-                "10": {
+                }
+            },
+            "end": "(;)",
+            "endCaptures": {
+                "1": {
                     "name": "punctuation.terminator"
                 }
-            }
+            },
+            "patterns": [
+                {
+                    "include": "#const-value"
+                }
+            ]
         },
         {
             "name": "meta.protocol-block.fidl",
@@ -270,6 +266,56 @@
                             }
                         }
                     ]
+                }
+            ]
+        },
+        "const-value": {
+            "patterns": [
+                {
+                    "name": "meta.separator.fidl",
+                    "match": "(\\|)",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.separator"
+                        }
+                    }
+                },
+                {
+                    "name": "storage.type.operand.fidl",
+                    "match": "(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)",
+                    "captures": {
+                        "1": {
+                            "name": "constant.numeric"
+                        },
+                        "2": {
+                            "name": "constant.language"
+                        },
+                        "3": {
+                            "name": "string.quoted.double"
+                        }
+                    }
+                }
+            ]
+        },
+        "numeric-const-value": {
+            "patterns": [
+                {
+                    "name": "meta.separator.fidl",
+                    "match": "(\\|)",
+                    "captures": {
+                        "1": {
+                            "name": "punctuation.separator"
+                        }
+                    }
+                },
+                {
+                    "name": "storage.type.operand.fidl",
+                    "match": "(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)",
+                    "captures": {
+                        "1": {
+                            "name": "constant.numeric"
+                        }
+                    }
                 }
             ]
         },
@@ -517,9 +563,9 @@
         "layout-member-default": {
             "patterns": [
                 {
-                    "name": "meta.layout.struct.member.fidl",
-                    "match": "(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)\\s*(=)\\s*(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(;)",
-                    "captures": {
+                    "name": "meta.layout.struct-member.fidl",
+                    "begin": "(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(\\b(?:bool|float32|float64|int8|int16|int32|int64|uint8|uint16|uint32|uint64)\\b)\\s*(=)",
+                    "beginCaptures": {
                         "1": {
                             "name": "variable"
                         },
@@ -528,20 +574,19 @@
                         },
                         "3": {
                             "name": "punctuation.separator"
-                        },
-                        "4": {
-                            "name": "constant.numeric"
-                        },
-                        "5": {
-                            "name": "constant.language"
-                        },
-                        "6": {
-                            "name": "string.quoted.double"
-                        },
-                        "7": {
+                        }
+                    },
+                    "end": "(;)",
+                    "endCaptures": {
+                        "1": {
                             "name": "punctuation.terminator"
                         }
-                    }
+                    },
+                    "patterns": [
+                        {
+                            "include": "#const-value"
+                        }
+                    ]
                 }
             ]
         },
@@ -760,21 +805,26 @@
             "patterns": [
                 {
                     "name": "meta.layout.value-member.fidl",
-                    "match": "(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(;)",
-                    "captures": {
+                    "begin": "(@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)",
+                    "beginCaptures": {
                         "1": {
                             "name": "variable"
                         },
                         "2": {
                             "name": "punctuation.separator"
-                        },
-                        "3": {
-                            "name": "constant.numeric"
-                        },
-                        "4": {
+                        }
+                    },
+                    "end": "(;)",
+                    "endCaptures": {
+                        "1": {
                             "name": "punctuation.terminator"
                         }
-                    }
+                    },
+                    "patterns": [
+                        {
+                            "include": "#numeric-const-value"
+                        }
+                    ]
                 }
             ]
         },

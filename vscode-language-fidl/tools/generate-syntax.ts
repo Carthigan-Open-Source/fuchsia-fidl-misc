@@ -324,6 +324,7 @@ MODIFIERS.assert("flexible");
 NON_RECURSIVE_PARAMETERS.assert("<Foo, 3>");
 
 TYPE_CONSTRAINTS.assert(":optional");
+TYPE_CONSTRAINTS.assert(":zx.rights.DUPLICATE");
 TYPE_CONSTRAINTS.assert(":MAX_SIZE");
 TYPE_CONSTRAINTS.assert(":<MAX_SIZE, optional>");
 TYPE_CONSTRAINTS.assert(":<CHANNEL, zx.rights.DUPLICATE, optional>");

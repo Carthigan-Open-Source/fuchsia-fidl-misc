@@ -2,6 +2,8 @@
 // This file doesn't necessarily compile/represent valid FIDL syntax.
 library highlighting.test;
 
+using foo.bar.baz as qux;
+
 type Bits = bits {
     A = 1;
     B = 2;

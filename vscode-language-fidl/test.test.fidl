@@ -25,8 +25,19 @@ const hello string = hi;
 @available(deprecated=1000)
 @available(removed=1001, note="bar")
 alias Foo = foo.bar.baz;
+alias Bar = vector<string>;
+alias Baz = Bar:10;
 
-alias OptionalChannel = zx.handle:<CHANNEL, zx.rights.DUPLICATE, optional>;
+alias OptionalChannel = zx.handle:optional;
+alias OptionalChannelWithRights = zx.handle:<CHANNEL, zx.rights.DUPLICATE, optional>;
+
+type HandleConstraints = resource struct {
+    a zx.handle:VMO;
+    b zx.handle:<VMO>;
+    c zx.handle:<VMO, zx.rights.DUPLICATE | zx.rights.READ>;
+    d zx.handle:<VMO | CHANNEL, zx.rights.DUPLICATE | zx.rights.READ>;
+    e zx.handle:<VMO | CHANNEL, zx.rights.DUPLICATE | zx.rights.READ, 25, optional>;
+};
 
 // hi
 type Foo = struct {};
@@ -100,6 +111,7 @@ protocol Foo {
         f1 uint8;
     }) -> (struct {
         f2 uint8;
+        f3 string:optional = "abc";
     });
 
     Foo(struct {

@@ -178,13 +178,6 @@ function one_of_words(...words: string[]) {
   return word(one_of(...words));
 }
 
-function comma_separated(pat: Pattern): NamedPattern {
-  return new NamedPattern(`(?:${pat})(?:,\\s*${pat})*`, [
-    ..._names(pat),
-    ..._names(pat),
-  ]);
-}
-
 function zero_or_more(pat: Pattern): NamedPattern {
   return new NamedPattern(`(?:${pat}\\s*)*`, _names(pat));
 }
@@ -291,13 +284,6 @@ const TYPE_PARAMETERS = angle_brackets(seq(LAYOUT_REFERENCE, optional(
   )
 )));
 
-const TYPE_CONSTRAINT = named(CONSTANT, "storage.type.constraint");
-
-const TYPE_CONSTRAINTS = seq(
-  ":",
-  one_of(TYPE_CONSTRAINT, angle_brackets(comma_separated(TYPE_CONSTRAINT)))
-);
-
 // Checks
 
 const INLINE_LAYOUT_PREFIX = seq(
@@ -306,8 +292,6 @@ const INLINE_LAYOUT_PREFIX = seq(
   optional(SUBTYPE),
   "{"
 );
-
-comma_separated("[a-zA-Z]+").assert("foo, bar");
 
 COMPOUND_IDENTIFIER.assert("foo");
 COMPOUND_IDENTIFIER.assert("foo_bar");
@@ -331,12 +315,6 @@ MODIFIERS.assert("resource flexible");
 TYPE_PARAMETERS.assert("<Foo, 3>");
 TYPE_PARAMETERS.assert("<Foo>");
 
-TYPE_CONSTRAINTS.assert(":optional");
-TYPE_CONSTRAINTS.assert(":zx.rights.DUPLICATE");
-TYPE_CONSTRAINTS.assert(":MAX_SIZE");
-TYPE_CONSTRAINTS.assert(":<MAX_SIZE, optional>");
-TYPE_CONSTRAINTS.assert(":<CHANNEL, zx.rights.DUPLICATE, optional>");
-
 INLINE_LAYOUT_PREFIX.assert("resource flexible struct {");
 INLINE_LAYOUT_PREFIX.assert("strict enum : int32 {");
 
@@ -347,7 +325,6 @@ const WITH_COMMENTS_AND_ATTRIBUTES = [
   include("attributes"),
 ];
 
-// TODO: support handle rights
 const tmLanguage: TmLanguage = {
   $schema: tmSchema,
   name: "FIDL",
@@ -366,16 +343,17 @@ const tmLanguage: TmLanguage = {
     ),
 
     // Aliases: an aliased type can only be a layout reference, and cannot be re-parameterized
-    match(
-      "meta.type-alias",
-      seq(
+    block({
+      name: "meta.type-alias",
+      begin: seq(
         keyword("alias"),
         named(IDENTIFIER, "variable.alias"),
         separator("="),
         LAYOUT_REFERENCE,
-        optional(TYPE_CONSTRAINTS)
-      )
-    ),
+      ),
+      end: EOL,
+      patterns: [include("type-constructor")],
+    }),
 
     // Const declaration
     block({
@@ -490,6 +468,8 @@ const tmLanguage: TmLanguage = {
         include("type-constructor-inline"),
         include("type-constructor-inline-arg"),
         include("type-constructor-reference"),
+        // this must go last, so that we attempt to match on all unconstrained constructors first
+        include("type-constraints"),
       ],
     },
     // a type constructor that contains an inline layout, e.g. `foo struct { ... };
@@ -500,10 +480,6 @@ const tmLanguage: TmLanguage = {
           begin: seq(INLINE_LAYOUT_PREFIX),
           end: seq(
             "}",
-            // no user-defined layouts currently accept parameters, so don't
-            // worry about syntax highlighting for them yet; just check for
-            // constraints
-            optional(TYPE_CONSTRAINTS),
           ),
           patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
@@ -526,7 +502,6 @@ const tmLanguage: TmLanguage = {
             // the rest of the layout parameters (i.e. array size)
             optional(seq(",", CONSTANT)),
             ">",
-            optional(TYPE_CONSTRAINTS),
           ),
           patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
@@ -540,7 +515,33 @@ const tmLanguage: TmLanguage = {
           seq(
             LAYOUT_REFERENCE,
             optional(TYPE_PARAMETERS),
-            optional(TYPE_CONSTRAINTS),
+          )
+        ),
+      ],
+    },
+    "type-constraints": {
+      patterns: [
+        include("type-constraints-list"),
+        include("type-constraints-singleton"),
+      ],
+    },
+    "type-constraints-list": {
+      patterns: [
+        block({
+          name: "meta.type-constraints-list",
+          begin: ":<",
+          end: ">",
+          patterns: [include("const-value")],
+        }),
+      ],
+    },
+    "type-constraints-singleton": {
+      patterns: [
+        match(
+          "meta.type-constraints-singleton",
+          seq(
+            ":",
+            named(CONSTANT, "storage.type.constraint"),
           )
         ),
       ],

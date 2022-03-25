@@ -62,8 +62,8 @@
         },
         {
             "name": "meta.type-alias.fidl",
-            "match": "\\b(alias)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?::\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))|(<)\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))(?:,\\s*((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))*\\s*(>)))?",
-            "captures": {
+            "begin": "\\b(alias)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)",
+            "beginCaptures": {
                 "1": {
                     "name": "keyword.control"
                 },
@@ -75,50 +75,19 @@
                 },
                 "4": {
                     "name": "entity.name.type"
-                },
-                "5": {
-                    "name": "storage.type.constraint"
-                },
-                "6": {
-                    "name": "constant.numeric"
-                },
-                "7": {
-                    "name": "constant.language"
-                },
-                "8": {
-                    "name": "string.quoted.double"
-                },
-                "9": {
-                    "name": "punctuation.bracket.angle"
-                },
-                "10": {
-                    "name": "storage.type.constraint"
-                },
-                "11": {
-                    "name": "constant.numeric"
-                },
-                "12": {
-                    "name": "constant.language"
-                },
-                "13": {
-                    "name": "string.quoted.double"
-                },
-                "14": {
-                    "name": "storage.type.constraint"
-                },
-                "15": {
-                    "name": "constant.numeric"
-                },
-                "16": {
-                    "name": "constant.language"
-                },
-                "17": {
-                    "name": "string.quoted.double"
-                },
-                "18": {
-                    "name": "punctuation.bracket.angle"
                 }
-            }
+            },
+            "end": "(;)",
+            "endCaptures": {
+                "1": {
+                    "name": "punctuation.terminator"
+                }
+            },
+            "patterns": [
+                {
+                    "include": "#type-constructor"
+                }
+            ]
         },
         {
             "name": "meta.const.fidl",
@@ -419,6 +388,9 @@
                 },
                 {
                     "include": "#type-constructor-reference"
+                },
+                {
+                    "include": "#type-constraints"
                 }
             ]
         },
@@ -453,51 +425,8 @@
                             "name": "entity.name.type"
                         }
                     },
-                    "end": "}\\s*(?::\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))|(<)\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))(?:,\\s*((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))*\\s*(>)))?",
-                    "endCaptures": {
-                        "1": {
-                            "name": "storage.type.constraint"
-                        },
-                        "2": {
-                            "name": "constant.numeric"
-                        },
-                        "3": {
-                            "name": "constant.language"
-                        },
-                        "4": {
-                            "name": "string.quoted.double"
-                        },
-                        "5": {
-                            "name": "punctuation.bracket.angle"
-                        },
-                        "6": {
-                            "name": "storage.type.constraint"
-                        },
-                        "7": {
-                            "name": "constant.numeric"
-                        },
-                        "8": {
-                            "name": "constant.language"
-                        },
-                        "9": {
-                            "name": "string.quoted.double"
-                        },
-                        "10": {
-                            "name": "storage.type.constraint"
-                        },
-                        "11": {
-                            "name": "constant.numeric"
-                        },
-                        "12": {
-                            "name": "constant.language"
-                        },
-                        "13": {
-                            "name": "string.quoted.double"
-                        },
-                        "14": {
-                            "name": "punctuation.bracket.angle"
-                        }
-                    },
+                    "end": "}",
+                    "endCaptures": {},
                     "patterns": [
                         {
                             "include": "#comments"
@@ -546,7 +475,7 @@
                             "name": "entity.name.type"
                         }
                     },
-                    "end": "(?:,\\s*(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*>\\s*(?::\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))|(<)\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))(?:,\\s*((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))*\\s*(>)))?",
+                    "end": "(?:,\\s*(?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*>",
                     "endCaptures": {
                         "1": {
                             "name": "constant.numeric"
@@ -556,48 +485,6 @@
                         },
                         "3": {
                             "name": "string.quoted.double"
-                        },
-                        "4": {
-                            "name": "storage.type.constraint"
-                        },
-                        "5": {
-                            "name": "constant.numeric"
-                        },
-                        "6": {
-                            "name": "constant.language"
-                        },
-                        "7": {
-                            "name": "string.quoted.double"
-                        },
-                        "8": {
-                            "name": "punctuation.bracket.angle"
-                        },
-                        "9": {
-                            "name": "storage.type.constraint"
-                        },
-                        "10": {
-                            "name": "constant.numeric"
-                        },
-                        "11": {
-                            "name": "constant.language"
-                        },
-                        "12": {
-                            "name": "string.quoted.double"
-                        },
-                        "13": {
-                            "name": "storage.type.constraint"
-                        },
-                        "14": {
-                            "name": "constant.numeric"
-                        },
-                        "15": {
-                            "name": "constant.language"
-                        },
-                        "16": {
-                            "name": "string.quoted.double"
-                        },
-                        "17": {
-                            "name": "punctuation.bracket.angle"
                         }
                     },
                     "patterns": [
@@ -618,7 +505,7 @@
             "patterns": [
                 {
                     "name": "meta.type-constructor-reference.fidl",
-                    "match": "(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(,)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(>))?\\s*(?::\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))|(<)\\s*(?:((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))(?:,\\s*((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)))*\\s*(>)))?",
+                    "match": "(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(<)\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(,)\\s*(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))?\\s*(>))?",
                     "captures": {
                         "1": {
                             "name": "entity.name.type"
@@ -637,48 +524,54 @@
                         },
                         "6": {
                             "name": "punctuation.bracket.angle"
-                        },
-                        "7": {
+                        }
+                    }
+                }
+            ]
+        },
+        "type-constraints": {
+            "patterns": [
+                {
+                    "include": "#type-constraints-list"
+                },
+                {
+                    "include": "#type-constraints-singleton"
+                }
+            ]
+        },
+        "type-constraints-list": {
+            "patterns": [
+                {
+                    "name": "meta.type-constraints-list.fidl",
+                    "begin": ":<",
+                    "beginCaptures": {},
+                    "end": ">",
+                    "endCaptures": {},
+                    "patterns": [
+                        {
+                            "include": "#const-value"
+                        }
+                    ]
+                }
+            ]
+        },
+        "type-constraints-singleton": {
+            "patterns": [
+                {
+                    "name": "meta.type-constraints-singleton.fidl",
+                    "match": ":\\s*((?:(?:(-?\\b(?:(?:0(?:x|X)[0-9a-fA-F]*)|(?:0(?:b|B)[01]*)|(?:(?:[0-9]+\\.?[0-9]*)|(?:\\.[0-9]+))(?:(?:e|E)(?:\\+|-)?[0-9]+)?)\\b)|(\\b(?:true|false)\\b)|(\"(?:[^\\\"]|\\.)*\"))|\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))",
+                    "captures": {
+                        "1": {
                             "name": "storage.type.constraint"
                         },
-                        "8": {
+                        "2": {
                             "name": "constant.numeric"
                         },
-                        "9": {
+                        "3": {
                             "name": "constant.language"
                         },
-                        "10": {
+                        "4": {
                             "name": "string.quoted.double"
-                        },
-                        "11": {
-                            "name": "punctuation.bracket.angle"
-                        },
-                        "12": {
-                            "name": "storage.type.constraint"
-                        },
-                        "13": {
-                            "name": "constant.numeric"
-                        },
-                        "14": {
-                            "name": "constant.language"
-                        },
-                        "15": {
-                            "name": "string.quoted.double"
-                        },
-                        "16": {
-                            "name": "storage.type.constraint"
-                        },
-                        "17": {
-                            "name": "constant.numeric"
-                        },
-                        "18": {
-                            "name": "constant.language"
-                        },
-                        "19": {
-                            "name": "string.quoted.double"
-                        },
-                        "20": {
-                            "name": "punctuation.bracket.angle"
                         }
                     }
                 }

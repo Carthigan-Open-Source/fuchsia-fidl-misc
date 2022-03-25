@@ -286,7 +286,14 @@ const LAYOUT_KIND = one_of(
 
 const SUBTYPE = seq(separator(":"), LAYOUT_REFERENCE);
 
-const NON_RECURSIVE_PARAMETERS = angle_brackets(comma_separated(CONSTANT));
+// currently the only valid placement for a type layout parameter is the
+// first parameter, so take advantage of this fact to simplify this rule
+const TYPE_PARAMETERS = angle_brackets(seq(LAYOUT_REFERENCE, optional(
+  seq(
+    separator(","),
+    NUMERIC_CONSTANT,
+  )
+)));
 
 const TYPE_CONSTRAINT = named(CONSTANT, "storage.type.constraint");
 
@@ -320,7 +327,8 @@ NUMERIC_CONSTANT.assert("ABC");
 MODIFIERS.assert("strict resource");
 MODIFIERS.assert("flexible");
 
-NON_RECURSIVE_PARAMETERS.assert("<Foo, 3>");
+TYPE_PARAMETERS.assert("<Foo, 3>");
+TYPE_PARAMETERS.assert("<Foo>");
 
 TYPE_CONSTRAINTS.assert(":optional");
 TYPE_CONSTRAINTS.assert(":zx.rights.DUPLICATE");
@@ -393,7 +401,17 @@ const tmLanguage: TmLanguage = {
       ],
     }),
 
-    include("layout-introduction"),
+    // Type declaration
+    block({
+      name: "meta.type",
+      begin: seq(
+        keyword("type"),
+        LOCAL_TYPE,
+        separator("="),
+      ),
+      end: EOL,
+      patterns: [include("type-constructor")],
+    }),
   ],
   repository: {
     comments: {
@@ -450,96 +468,55 @@ const tmLanguage: TmLanguage = {
         match("storage.type.operand", NUMERIC_CONSTANT),
       ],
     },
+    "default-value": {
+      patterns: [
+        match("meta.separator", separator("=")),
+        include("const-value"),
+      ],
+    },
     "method-argument": {
       patterns: [
         block({
           name: "meta.method.arguments",
-          begin: seq("\\(", INLINE_LAYOUT_PREFIX),
-          end: "}\\)",
-          patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
+          begin: "\\(",
+          end: "\\)",
+          patterns: [include("type-constructor")],
         }),
       ],
     },
-    "layout-introduction": block({
-      name: "meta.inline-layout-block",
-      begin: seq(
-        keyword("type"),
-        LOCAL_TYPE,
-        separator("="),
-        INLINE_LAYOUT_PREFIX
-      ),
-      end: "}",
-      patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
-    }),
-    "layout-member": {
+    "type-constructor": {
       patterns: [
-        include("layout-member-inline"),
-        include("layout-member-default"),
-        include("layout-member-reference"),
-        include("layout-member-inline-arg"),
-        include("layout-member-value"),
-        include("layout-member-reserved"),
+        include("type-constructor-inline"),
+        include("type-constructor-inline-arg"),
+        include("type-constructor-reference"),
       ],
     },
-    // a member that contains an inline layout, e.g. `foo struct { ... };
-    "layout-member-inline": {
+    // a type constructor that contains an inline layout, e.g. `foo struct { ... };
+    "type-constructor-inline": {
       patterns: [
         block({
-          name: "meta.layout.member",
-          begin: seq(optional(ORDINAL), VARIABLE, INLINE_LAYOUT_PREFIX),
+          name: "meta.type-constructor-inline",
+          begin: seq(INLINE_LAYOUT_PREFIX),
           end: seq(
             "}",
             // no user-defined layouts currently accept parameters, so don't
             // worry about syntax highlighting for them yet; just check for
             // constraints
             optional(TYPE_CONSTRAINTS),
-            EOL
           ),
           patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
       ],
     },
-    // a member with a default value, e.g. `foo uint8 = 3;`, only applies to
-    // structs
-    // based on the current types that can have a default value specified, we
-    // don't need to account for inline layouts or parameterized layouts here
-    "layout-member-default": {
-      patterns: [
-        block({
-          name: "meta.layout.struct-member",
-          begin: seq(VARIABLE, PRIMITIVE_TYPE, separator("=")),
-          end: EOL,
-          patterns: [include("const-value")],
-        }),
-      ],
-    },
-    // a member that references another type, e.g. `foo bar<...>:<...>;`
-    "layout-member-reference": {
-      patterns: [
-        match(
-          "meta.layout.member",
-          seq(
-            optional(ORDINAL),
-            VARIABLE,
-            LAYOUT_REFERENCE,
-            optional(NON_RECURSIVE_PARAMETERS),
-            optional(TYPE_CONSTRAINTS),
-            EOL
-          )
-        ),
-      ],
-    },
-    // a member with a layout parameter that is an inline layout, e.g.
-    // `foo bar<struct {...}, ...>:<...>;
-    "layout-member-inline-arg": {
+    // a type constructor with a layout parameter that is an inline layout, e.g.
+    // `foo bar<struct {...}, ...>:<...>`;
+    "type-constructor-inline-arg": {
       patterns: [
         // currently the only valid placement for a type layout parameter is the
         // first parameter, so take advantage of this fact to simplify this rule
         block({
-          name: "meta.layout.member",
+          name: "meta.type-constructor-inline-arg",
           begin: seq(
-            optional(ORDINAL),
-            VARIABLE,
             LAYOUT_REFERENCE,
             "<",
             INLINE_LAYOUT_PREFIX
@@ -549,14 +526,69 @@ const tmLanguage: TmLanguage = {
             optional(seq(",", CONSTANT)),
             ">",
             optional(TYPE_CONSTRAINTS),
-            EOL
           ),
           patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
       ],
     },
-    // a member that specifies a value, e.g. `foo = 1;`, only applies to bits
-    // and enums
+    // a type constructor that references another type, e.g. `foo bar<...>:<...>;`
+    "type-constructor-reference": {
+      patterns: [
+        match(
+          "meta.type-constructor-reference",
+          seq(
+            LAYOUT_REFERENCE,
+            optional(TYPE_PARAMETERS),
+            optional(TYPE_CONSTRAINTS),
+          )
+        ),
+      ],
+    },
+    "layout-member": {
+      // the ordering of the patterns below is important, since we want to attempt value before we
+      // attempt a default struct member
+      patterns: [
+        include("layout-member-reserved"),
+        include("layout-member-value"),
+        include("layout-member-struct"),
+        include("layout-member-ordinaled"),
+      ],
+    },
+    // the reserved member, e.g. `1: reserved;`, only applies to unions and tables
+    "layout-member-reserved": {
+      patterns: [
+        match(
+          "meta.layout.reserved-member",
+          seq(ORDINAL, keyword("reserved"), EOL)
+        ),
+      ],
+    },
+    // an ordinaled layout member, like `1: a bool;`, only applies to unions and tables
+    "layout-member-ordinaled": {
+      patterns: [
+        block({
+          name: "meta.layout.ordinaled-member",
+          begin: seq(ORDINAL, VARIABLE),
+          end: EOL,
+          patterns: [include("type-constructor")],
+        }),
+      ],
+    },
+    // a struct member; may have an optional default value, e.g. `foo uint8 = 3;`
+    "layout-member-struct": {
+      patterns: [
+        block({
+          name: "meta.layout.struct-struct-member",
+          begin: VARIABLE,
+          end: EOL,
+          patterns: [
+            include("type-constructor"),
+            include("default-value"),
+          ],
+        }),
+      ],
+    },
+    // a layout member that specifies a value, e.g. `foo = 1;`, only applies to bits and enums
     "layout-member-value": {
       patterns: [
         block({
@@ -568,15 +600,6 @@ const tmLanguage: TmLanguage = {
           end: EOL,
           patterns: [include("numeric-const-value")],
         }),
-      ],
-    },
-    // the reserved member, e.g. `1: reserved;`, only applies to unions and tables
-    "layout-member-reserved": {
-      patterns: [
-        match(
-          "meta.layout.reserved-member",
-          seq(NUMERIC_LITERAL, separator(":"), keyword("reserved"), EOL)
-        ),
       ],
     },
   },

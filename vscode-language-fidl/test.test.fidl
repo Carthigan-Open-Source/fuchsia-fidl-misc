@@ -44,7 +44,7 @@ type Foo = struct {
         1: u1 Bar; // hi
         2: u2 vector<Foo>:<MY_SIZE, optional>;
         3: u3 struct {};
-        @foobar
+        @foobar("abc")
         4: reserved;
     };
     f3 vector<struct {
@@ -82,8 +82,9 @@ protocol Foo {
         f1 uint8 = 12;
     }) -> (struct {
         f1 uint32 = 1 | 2;
+        f2 string = "abc";
     }) -> (union {
-        1: f1 uint8 = Bits.A | 2;
+        1: f1 uint8;
         2: f2 struct {
             foo Bar;
         };
@@ -105,6 +106,15 @@ protocol Foo {
         f1 Bar;
         f2 uint8;
         f3 vector<Bar>:10;
+        f4 vector<struct {
+            f41 vector<table {
+                1: f411 string:50;
+                2: f412 string:optional;
+                3: f413 string:<50, optional>;
+                4: f414 string:<other.library.MY_SIZE, optional>;
+                5: f415 vector<string>:<10,optional>;
+            }>:optional;
+        }>:100;
     });
 
     -> Foo();
@@ -113,4 +123,6 @@ protocol Foo {
         f1 Bar; //hi
         f2 uint8;
     });
+
+    Foo(Foo2) -> (Bar);
 };

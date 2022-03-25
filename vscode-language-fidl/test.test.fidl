@@ -19,6 +19,11 @@ const foo uint8 = 5;
 const hi string = "hi";
 const hello string = hi;
 
+@available(platform="foobar")
+@available(added=HEAD)
+@available(platform="all", added=9, deprecated=10, removed=SOME_CONST, note="foo")
+@available(deprecated=1000)
+@available(removed=1001, note="bar")
 alias Foo = foo.bar.baz;
 
 alias OptionalChannel = zx.handle:<CHANNEL, zx.rights.DUPLICATE, optional>;
@@ -60,7 +65,14 @@ type Foo = struct {
     f6 string = "foo";
 };
 
+@foo
+@bar()
 @foobar("hi")
+@foo_bar(abc)
+@foo_bar_(123)
+@foobar_(1 | 2 | 3)
+@foobar___(true)
+@baz
 protocol Foo {
     compose foo.bar.baz;
 
@@ -79,8 +91,10 @@ protocol Foo {
 
     // hi
     @foo
+    @bar(123)
     @foo_bar("hi")
-    @baz("hi", "bye")
+    @foo_bar(a=1, b=2, c = "hello", d=Bits.A)
+    @bar_foo(a=true)
     Foo(struct {
         f1 uint8;
     }) -> (struct {

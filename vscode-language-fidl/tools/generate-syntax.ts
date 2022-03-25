@@ -212,7 +212,7 @@ const BOOLEAN_LITERAL = named(
 const STRING_LITERAL = named('"(?:[^\\"]|\\.)*"', "string.quoted.double");
 const LITERAL = one_of(NUMERIC_LITERAL, BOOLEAN_LITERAL, STRING_LITERAL);
 
-const IDENTIFIER = "@?\\b[a-zA-Z_][0-9a-zA-Z_]*\\b";
+const IDENTIFIER = "\\b[a-zA-Z_][0-9a-zA-Z_]*\\b";
 const COMPOUND_IDENTIFIER = new NamedPattern(
   `${IDENTIFIER}(?:\\.${IDENTIFIER})*`
 );
@@ -261,11 +261,10 @@ const LOCAL_TYPE = named(IDENTIFIER, "entity.name.type");
 const LAYOUT_REFERENCE = named(COMPOUND_IDENTIFIER, "entity.name.type");
 const VARIABLE = named(IDENTIFIER, "variable");
 
-const ATTRIBUTE = seq(
+const ATTRIBUTE_TAG = named(seq(
   "@",
-  named(IDENTIFIER, "support.variable"),
-  optional(seq("\\(", comma_separated(STRING_LITERAL), "\\)"))
-);
+  IDENTIFIER
+), "entity.other.attribute-name");
 
 const MODIFIERS = zero_or_more(
   one_of(
@@ -332,9 +331,7 @@ TYPE_CONSTRAINTS.assert(":<CHANNEL, zx.rights.DUPLICATE, optional>");
 INLINE_LAYOUT_PREFIX.assert("resource flexible struct {");
 INLINE_LAYOUT_PREFIX.assert("strict enum : int32 {");
 
-ATTRIBUTE.assert("@foo");
-ATTRIBUTE.assert('@foo("bar")');
-ATTRIBUTE.assert('@foo("bar", "baz")');
+ATTRIBUTE_TAG.assert("@foo");
 
 const WITH_COMMENTS_AND_ATTRIBUTES = [
   include("comments"),
@@ -342,7 +339,6 @@ const WITH_COMMENTS_AND_ATTRIBUTES = [
 ];
 
 // TODO: support handle rights
-// TODO: support attributes
 const tmLanguage: TmLanguage = {
   $schema: tmSchema,
   name: "FIDL",
@@ -407,8 +403,29 @@ const tmLanguage: TmLanguage = {
         match("comment.line.double-slash", "//.*\\n"),
       ],
     },
+    "attribute-with-args": {
+      patterns: [
+        block({
+          name: "meta.attribute.with-args",
+          begin: seq(ATTRIBUTE_TAG, "\\("),
+          end: "\\)",
+          patterns: [
+            seq(optional(separator(",")), IDENTIFIER, separator("=")),
+            include("const-value"),
+          ],
+        }),
+      ],
+    },
+    "attribute-no-args": {
+      patterns: [
+        match("meta.attribute.no-args", ATTRIBUTE_TAG),
+      ],
+    },
     attributes: {
-      patterns: [match("meta.attribute", ATTRIBUTE)],
+      patterns: [
+        include("attribute-with-args"),
+        include("attribute-no-args"),
+      ],
     },
     method: {
       patterns: [

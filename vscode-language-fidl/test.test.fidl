@@ -30,10 +30,10 @@ alias OptionalChannel = zx.handle:<CHANNEL, zx.rights.DUPLICATE, optional>;
 
 // hi
 type Foo = struct {};
-type Foo2 = resource struct {};
-type Bar = resource flexible union {};
-
-type Foo = flexible enum : uint32 {}; //
+type Bar = resource struct {};
+type Baz = resource flexible union {};
+type Qux = resource flexible strict table {};
+type Yay = flexible enum : uint32 {}; //
 
 @foobar
 type Foo = struct {

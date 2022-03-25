@@ -229,10 +229,6 @@ function keyword(keyword: string, name: string = "keyword.control") {
   return word(named(keyword, name));
 }
 
-function modifier_keyword(modifier: string) {
-  return keyword(modifier, "storage.type.modifier");
-}
-
 function separator(sep: string) {
   return named(sep, "punctuation.separator");
 }
@@ -266,13 +262,13 @@ const ATTRIBUTE_TAG = named(seq(
   IDENTIFIER
 ), "entity.other.attribute-name");
 
-const MODIFIERS = zero_or_more(
+const MODIFIERS = named(zero_or_more(
   one_of(
-    modifier_keyword("strict"),
-    modifier_keyword("flexible"),
-    modifier_keyword("resource")
+    word("strict"),
+    word("flexible"),
+    word("resource"),
   )
-);
+), "storage.type.modifier");
 
 const ORDINAL = seq(NUMERIC_LITERAL, separator(":"));
 
@@ -324,8 +320,13 @@ NUMERIC_LITERAL.assert("0b101110");
 NUMERIC_CONSTANT.assert("0");
 NUMERIC_CONSTANT.assert("ABC");
 
-MODIFIERS.assert("strict resource");
+MODIFIERS.assert("strict");
 MODIFIERS.assert("flexible");
+MODIFIERS.assert("resource");
+MODIFIERS.assert("strict resource");
+MODIFIERS.assert("flexible resource");
+MODIFIERS.assert("resource strict");
+MODIFIERS.assert("resource flexible");
 
 TYPE_PARAMETERS.assert("<Foo, 3>");
 TYPE_PARAMETERS.assert("<Foo>");

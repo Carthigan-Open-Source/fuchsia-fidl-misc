@@ -57,3 +57,9 @@
 # v0.4.0
 
 - Update to handle new syntax from [RFC-0050](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0050_syntax_revamp)
+
+# v0.4.1
+
+- Fixed several syntax highlighting bugs
+- Implemented full support for [RFC-0086](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0086_rfc_0050_attributes)
+- Implemented full support for [RFC-0087](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0087_fidl_method_syntax)

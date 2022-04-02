@@ -295,6 +295,12 @@
                             }
                         },
                         {
+                            "include": "#comments"
+                        },
+                        {
+                            "include": "#attributes"
+                        },
+                        {
                             "include": "#type-constructor"
                         }
                     ]

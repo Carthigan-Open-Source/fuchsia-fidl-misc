@@ -134,7 +134,7 @@ protocol Foo {
         // hi
         f1 Bar; //hi
         f2 uint8;
-    }) error enum : uint32 {};
+    }) error @foo("bar") enum : uint32 {};
 
     Foo(Foo2) -> (Bar);
 };

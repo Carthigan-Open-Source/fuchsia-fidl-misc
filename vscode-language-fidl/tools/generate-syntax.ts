@@ -434,6 +434,7 @@ const tmLanguage: TmLanguage = {
             include("method-argument"),
             separator("->"),
             keyword("error"),
+            ...WITH_COMMENTS_AND_ATTRIBUTES,
             include("type-constructor"),
           ],
         }),

@@ -23,8 +23,12 @@ func (h *LangHandler) handleFormat(params lsp.DocumentFormattingParams) ([]lsp.T
 	if err != nil {
 		return nil, err
 	}
+	orig, err := h.fs.File(state.FileID(params.TextDocument.URI))
+	if err != nil {
+		return nil, err
+	}
 
-	lines := strings.Split(formatted, "\n")
+	lines := strings.Split(orig, "\n")
 	lastLine := lines[len(lines)-1]
 	lastChar := len([]rune(lastLine))
 

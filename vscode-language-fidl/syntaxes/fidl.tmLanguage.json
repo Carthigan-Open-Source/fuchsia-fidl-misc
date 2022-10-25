@@ -123,12 +123,15 @@
         },
         {
             "name": "meta.protocol-block.fidl",
-            "begin": "\\b(protocol)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
+            "begin": "((?:(?:\\bopen\\b|\\bajar\\b|\\bclosed\\b))?)\\s*\\b(protocol)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
             "beginCaptures": {
                 "1": {
-                    "name": "keyword.control"
+                    "name": "storage.type.modifier"
                 },
                 "2": {
+                    "name": "keyword.control"
+                },
+                "3": {
                     "name": "entity.name.type"
                 }
             },
@@ -260,6 +263,54 @@
         },
         "method": {
             "patterns": [
+                {
+                    "name": "meta.method.fidl",
+                    "begin": "((?:\\bstrict\\b|\\bflexible\\b))\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)",
+                    "beginCaptures": {
+                        "1": {
+                            "name": "storage.type.modifier"
+                        },
+                        "2": {
+                            "name": "entity.name.function"
+                        }
+                    },
+                    "end": "(;)",
+                    "endCaptures": {
+                        "1": {
+                            "name": "punctuation.terminator"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "include": "#method-argument"
+                        },
+                        {
+                            "match": "(->)",
+                            "captures": {
+                                "1": {
+                                    "name": "punctuation.separator"
+                                }
+                            }
+                        },
+                        {
+                            "match": "\\b(error)\\b",
+                            "captures": {
+                                "1": {
+                                    "name": "keyword.control"
+                                }
+                            }
+                        },
+                        {
+                            "include": "#comments"
+                        },
+                        {
+                            "include": "#attributes"
+                        },
+                        {
+                            "include": "#type-constructor"
+                        }
+                    ]
+                },
                 {
                     "name": "meta.method.fidl",
                     "begin": "(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)",

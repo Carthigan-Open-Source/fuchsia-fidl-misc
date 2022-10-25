@@ -255,7 +255,7 @@ const ATTRIBUTE_TAG = named(
   "entity.other.attribute-name"
 );
 
-const MODIFIERS = named(
+const LAYOUT_MODIFIERS = named(
   zero_or_more(one_of(word("strict"), word("flexible"), word("resource"))),
   "storage.type.modifier"
 );
@@ -281,7 +281,7 @@ const TYPE_PARAMETERS = angle_brackets(
 // Checks
 
 const INLINE_LAYOUT_PREFIX = seq(
-  MODIFIERS,
+  LAYOUT_MODIFIERS,
   LAYOUT_KIND,
   optional(SUBTYPE),
   "{"
@@ -298,13 +298,13 @@ NUMERIC_LITERAL.assert("0b101110");
 NUMERIC_CONSTANT.assert("0");
 NUMERIC_CONSTANT.assert("ABC");
 
-MODIFIERS.assert("strict");
-MODIFIERS.assert("flexible");
-MODIFIERS.assert("resource");
-MODIFIERS.assert("strict resource");
-MODIFIERS.assert("flexible resource");
-MODIFIERS.assert("resource strict");
-MODIFIERS.assert("resource flexible");
+LAYOUT_MODIFIERS.assert("strict");
+LAYOUT_MODIFIERS.assert("flexible");
+LAYOUT_MODIFIERS.assert("resource");
+LAYOUT_MODIFIERS.assert("strict resource");
+LAYOUT_MODIFIERS.assert("flexible resource");
+LAYOUT_MODIFIERS.assert("resource strict");
+LAYOUT_MODIFIERS.assert("resource flexible");
 
 TYPE_PARAMETERS.assert("<Foo, 3>");
 TYPE_PARAMETERS.assert("<Foo>");
@@ -318,6 +318,22 @@ const WITH_COMMENTS_AND_ATTRIBUTES = [
   include("comments"),
   include("attributes"),
 ];
+
+const PROTOCOL_MODIFIERS = named(
+  optional(one_of(word("open"), word("ajar"), word("closed"))),
+  "storage.type.modifier"
+);
+
+// Method modifiers is required because just making the method modifiers
+// optional results in an incorrect match: something like `strict Method`
+// highlights "strict" as the method name and then highlights "Method" as a type
+// name (as if it was the type following an `error` declaration). To fix this,
+// the method modifiers are made required and we instead define two possible
+// patterns for a method, one with modifiers and one without.
+const METHOD_MODIFIERS = named(
+  one_of(word("strict"), word("flexible")),
+  "storage.type.modifier"
+);
 
 const tmLanguage: TmLanguage = {
   $schema: tmSchema,
@@ -365,7 +381,7 @@ const tmLanguage: TmLanguage = {
     // Protocols
     block({
       name: "meta.protocol-block",
-      begin: seq(keyword("protocol"), LOCAL_TYPE, "{"),
+      begin: seq(PROTOCOL_MODIFIERS, keyword("protocol"), LOCAL_TYPE, "{"),
       end: "}",
       patterns: [
         ...WITH_COMMENTS_AND_ATTRIBUTES,
@@ -411,6 +427,21 @@ const tmLanguage: TmLanguage = {
     },
     method: {
       patterns: [
+        block({
+          name: "meta.method",
+          begin: seq(
+            METHOD_MODIFIERS,
+            named(IDENTIFIER, "entity.name.function")
+          ),
+          end: EOL,
+          patterns: [
+            include("method-argument"),
+            separator("->"),
+            keyword("error"),
+            ...WITH_COMMENTS_AND_ATTRIBUTES,
+            include("type-constructor"),
+          ],
+        }),
         block({
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),

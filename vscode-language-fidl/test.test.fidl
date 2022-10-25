@@ -138,3 +138,19 @@ protocol Foo {
 
     Foo(Foo2) -> (Bar);
 };
+
+open protocol Foo {
+    strict SomeMethod();
+    strict SomeMethod() -> ();
+    strict SomeMethod() -> () error int32;
+    flexible SomeMethod();
+    flexible SomeMethod() -> ();
+    flexible SomeMethod() -> () error int32;
+    SomeMethod();
+    SomeMethod() -> ();
+    SomeMethod() -> () error int32;
+};
+
+ajar protocol Foo {};
+
+closed protocol Foo {};

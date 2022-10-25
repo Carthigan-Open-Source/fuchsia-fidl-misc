@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -x
+
 cd "$(dirname "$0")"
 VSCODE_EXT_DIR=../vscode-language-fidl
 
@@ -8,11 +10,11 @@ cipd ensure -ensure-file sdk_ensure_file.txt -root sdk/
 
 # Copy the prebuilts to the extension's bin/ directory
 mkdir -p $VSCODE_EXT_DIR/bin/linux
-cp sdk/linux/tools/fidlc $VSCODE_EXT_DIR/bin/linux/fidlc
-cp sdk/linux/tools/fidl-format $VSCODE_EXT_DIR/bin/linux/fidl-format
+cp sdk/linux/tools/x64/fidlc $VSCODE_EXT_DIR/bin/linux/fidlc
+cp sdk/linux/tools/x64/fidl-format $VSCODE_EXT_DIR/bin/linux/fidl-format
 mkdir -p $VSCODE_EXT_DIR/bin/mac
-cp sdk/mac/tools/fidlc $VSCODE_EXT_DIR/bin/mac/fidlc
-cp sdk/mac/tools/fidl-format $VSCODE_EXT_DIR/bin/mac/fidl-format
+cp sdk/mac/tools/x64/fidlc $VSCODE_EXT_DIR/bin/mac/fidlc
+cp sdk/mac/tools/x64/fidl-format $VSCODE_EXT_DIR/bin/mac/fidl-format
 
 # Add write permissions to the files from the SDK so they can be updated in the
 # future without sudo

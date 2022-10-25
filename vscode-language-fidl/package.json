@@ -86,7 +86,7 @@
 		"watch": "tsc -watch -p ./",
 		"test": "mocha --require ts-node/register ./test/*.test.ts",
 		"build-syntax": "ts-node ./tools/generate-syntax.ts > ./syntaxes/fidl.tmLanguage.json",
-		"presubmit": "prettier --write tools/generate-syntax.ts"
+		"presubmit": "prettier --write tools/generate-syntax.ts src/extension.ts src/formatter.ts src/tool_finder.ts"
 	},
 	"devDependencies": {
 		"@types/mocha": "^5.2.7",

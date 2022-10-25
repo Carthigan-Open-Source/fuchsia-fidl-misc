@@ -250,18 +250,15 @@ const LOCAL_TYPE = named(IDENTIFIER, "entity.name.type");
 const LAYOUT_REFERENCE = named(COMPOUND_IDENTIFIER, "entity.name.type");
 const VARIABLE = named(IDENTIFIER, "variable");
 
-const ATTRIBUTE_TAG = named(seq(
-  "@",
-  IDENTIFIER
-), "entity.other.attribute-name");
+const ATTRIBUTE_TAG = named(
+  seq("@", IDENTIFIER),
+  "entity.other.attribute-name"
+);
 
-const MODIFIERS = named(zero_or_more(
-  one_of(
-    word("strict"),
-    word("flexible"),
-    word("resource"),
-  )
-), "storage.type.modifier");
+const MODIFIERS = named(
+  zero_or_more(one_of(word("strict"), word("flexible"), word("resource"))),
+  "storage.type.modifier"
+);
 
 const ORDINAL = seq(NUMERIC_LITERAL, separator(":"));
 
@@ -277,12 +274,9 @@ const SUBTYPE = seq(separator(":"), LAYOUT_REFERENCE);
 
 // currently the only valid placement for a type layout parameter is the
 // first parameter, so take advantage of this fact to simplify this rule
-const TYPE_PARAMETERS = angle_brackets(seq(LAYOUT_REFERENCE, optional(
-  seq(
-    separator(","),
-    NUMERIC_CONSTANT,
-  )
-)));
+const TYPE_PARAMETERS = angle_brackets(
+  seq(LAYOUT_REFERENCE, optional(seq(separator(","), NUMERIC_CONSTANT)))
+);
 
 // Checks
 
@@ -349,7 +343,7 @@ const tmLanguage: TmLanguage = {
         keyword("alias"),
         named(IDENTIFIER, "variable.alias"),
         separator("="),
-        LAYOUT_REFERENCE,
+        LAYOUT_REFERENCE
       ),
       end: EOL,
       patterns: [include("type-constructor")],
@@ -362,7 +356,7 @@ const tmLanguage: TmLanguage = {
         keyword("const"),
         named(IDENTIFIER, "variable.constant"),
         named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "storage.type"),
-        separator("="),
+        separator("=")
       ),
       end: EOL,
       patterns: [include("const-value")],
@@ -383,11 +377,7 @@ const tmLanguage: TmLanguage = {
     // Type declaration
     block({
       name: "meta.type",
-      begin: seq(
-        keyword("type"),
-        LOCAL_TYPE,
-        separator("="),
-      ),
+      begin: seq(keyword("type"), LOCAL_TYPE, separator("=")),
       end: EOL,
       patterns: [include("type-constructor")],
     }),
@@ -414,15 +404,10 @@ const tmLanguage: TmLanguage = {
       ],
     },
     "attribute-no-args": {
-      patterns: [
-        match("meta.attribute.no-args", ATTRIBUTE_TAG),
-      ],
+      patterns: [match("meta.attribute.no-args", ATTRIBUTE_TAG)],
     },
     attributes: {
-      patterns: [
-        include("attribute-with-args"),
-        include("attribute-no-args"),
-      ],
+      patterns: [include("attribute-with-args"), include("attribute-no-args")],
     },
     method: {
       patterns: [
@@ -465,7 +450,9 @@ const tmLanguage: TmLanguage = {
           begin: "\\(",
           end: "\\)",
           patterns: [
-            ...WITH_COMMENTS_AND_ATTRIBUTES, include("type-constructor")],
+            ...WITH_COMMENTS_AND_ATTRIBUTES,
+            include("type-constructor"),
+          ],
         }),
       ],
     },
@@ -484,9 +471,7 @@ const tmLanguage: TmLanguage = {
         block({
           name: "meta.type-constructor-inline",
           begin: seq(INLINE_LAYOUT_PREFIX),
-          end: seq(
-            "}",
-          ),
+          end: seq("}"),
           patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
       ],
@@ -499,15 +484,11 @@ const tmLanguage: TmLanguage = {
         // first parameter, so take advantage of this fact to simplify this rule
         block({
           name: "meta.type-constructor-inline-arg",
-          begin: seq(
-            LAYOUT_REFERENCE,
-            "<",
-            INLINE_LAYOUT_PREFIX
-          ),
+          begin: seq(LAYOUT_REFERENCE, "<", INLINE_LAYOUT_PREFIX),
           end: seq(
             // the rest of the layout parameters (i.e. array size)
             optional(seq(",", CONSTANT)),
-            ">",
+            ">"
           ),
           patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
         }),
@@ -518,10 +499,7 @@ const tmLanguage: TmLanguage = {
       patterns: [
         match(
           "meta.type-constructor-reference",
-          seq(
-            LAYOUT_REFERENCE,
-            optional(TYPE_PARAMETERS),
-          )
+          seq(LAYOUT_REFERENCE, optional(TYPE_PARAMETERS))
         ),
       ],
     },
@@ -545,10 +523,7 @@ const tmLanguage: TmLanguage = {
       patterns: [
         match(
           "meta.type-constraints-singleton",
-          seq(
-            ":",
-            named(CONSTANT, "storage.type.constraint"),
-          )
+          seq(":", named(CONSTANT, "storage.type.constraint"))
         ),
       ],
     },
@@ -578,7 +553,10 @@ const tmLanguage: TmLanguage = {
           name: "meta.layout.ordinaled-member",
           begin: seq(ORDINAL, VARIABLE),
           end: EOL,
-          patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("type-constructor")],
+          patterns: [
+            ...WITH_COMMENTS_AND_ATTRIBUTES,
+            include("type-constructor"),
+          ],
         }),
       ],
     },
@@ -602,10 +580,7 @@ const tmLanguage: TmLanguage = {
       patterns: [
         block({
           name: "meta.layout.value-member",
-          begin: seq(
-            VARIABLE,
-            separator("="),
-          ),
+          begin: seq(VARIABLE, separator("=")),
           end: EOL,
           patterns: [include("numeric-const-value")],
         }),

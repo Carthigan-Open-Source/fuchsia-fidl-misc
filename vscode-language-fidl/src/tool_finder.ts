@@ -1,19 +1,21 @@
-import * as vscode from 'vscode';
-import * as path from 'path';
-import * as fs from 'fs';
+import * as vscode from "vscode";
+import * as path from "path";
+import * as fs from "fs";
 
 export enum FormatToolErrorCause {
-    ToolNotSpecified, ToolNotExecutable, FormatterError
+  ToolNotSpecified,
+  ToolNotExecutable,
+  FormatterError,
 }
 
 export class FormatToolError extends Error {
-    cause: FormatToolErrorCause;
-    formatterMessage: string | undefined;
+  cause: FormatToolErrorCause;
+  formatterMessage: string | undefined;
 
-    constructor(cause: FormatToolErrorCause) {
-        super();
-        this.cause = cause;
-    }
+  constructor(cause: FormatToolErrorCause) {
+    super();
+    this.cause = cause;
+  }
 }
 
 /**
@@ -29,14 +31,16 @@ export class FormatToolError extends Error {
  * directory.
  */
 function deriveZirconOutPath(fuchsiaRoot: string): string | null {
-    const buildOutputPointer = path.join(fuchsiaRoot, '.fx-build-dir');
-    try {
-        const outputRoot = fs.readFileSync(buildOutputPointer, { encoding: 'utf8' }).trim();
-        return path.join(fuchsiaRoot, outputRoot + '.zircon');
-    } catch (err) {
-        // TODO: proper error handling
-        return null;
-    }
+  const buildOutputPointer = path.join(fuchsiaRoot, ".fx-build-dir");
+  try {
+    const outputRoot = fs
+      .readFileSync(buildOutputPointer, { encoding: "utf8" })
+      .trim();
+    return path.join(fuchsiaRoot, outputRoot + ".zircon");
+  } catch (err) {
+    // TODO: proper error handling
+    return null;
+  }
 }
 
 /**
@@ -51,7 +55,7 @@ function deriveZirconOutPath(fuchsiaRoot: string): string | null {
  * @returns the filesystem path to the fidl-format tool.
  */
 function deriveFidlFormatPath(zirconRoot: string): string | null {
-    return path.join(zirconRoot, 'tools', 'fidl-format');
+  return path.join(zirconRoot, "tools", "fidl-format");
 }
 
 /**
@@ -62,23 +66,23 @@ function deriveFidlFormatPath(zirconRoot: string): string | null {
  * @returns The path to the fidl-format tool in folderPath or null if the tool can't be found or isn't executable.
  */
 function findFidlFormatInFolder(folderPath: string): string | null {
-    const zirconRoot = deriveZirconOutPath(folderPath);
-    if (!zirconRoot) {
-        return null;
-    }
+  const zirconRoot = deriveZirconOutPath(folderPath);
+  if (!zirconRoot) {
+    return null;
+  }
 
-    const toolPath = deriveFidlFormatPath(zirconRoot);
-    if (!toolPath) {
-        return null;
-    }
+  const toolPath = deriveFidlFormatPath(zirconRoot);
+  if (!toolPath) {
+    return null;
+  }
 
-    try {
-        fs.accessSync(toolPath, fs.constants.X_OK);
-    } catch (err) {
-        return null;
-    }
+  try {
+    fs.accessSync(toolPath, fs.constants.X_OK);
+  } catch (err) {
+    return null;
+  }
 
-    return toolPath;
+  return toolPath;
 }
 
 /**
@@ -88,28 +92,28 @@ function findFidlFormatInFolder(folderPath: string): string | null {
  * @returns the absolute path to fidl-format or null if it couldn't be found.
  */
 async function guessFidlFormatPathFromWorkspace(): Promise<string | null> {
-    const uris = await vscode.workspace.findFiles('.fx-build-dir', null, 1);
-    if (uris.length < 1) {
-        return null;
-    }
-
-    for (const uri of uris) {
-        if (uri.scheme !== 'file') {
-            // If the repository isn't local, fidl-format won't be runnable
-            // even if present.
-            continue;
-        }
-
-        const basePath = path.dirname(uri.fsPath);
-        const toolPath = findFidlFormatInFolder(basePath);
-        if (toolPath === null) {
-            continue;
-        }
-
-        return toolPath;
-    }
-
+  const uris = await vscode.workspace.findFiles(".fx-build-dir", null, 1);
+  if (uris.length < 1) {
     return null;
+  }
+
+  for (const uri of uris) {
+    if (uri.scheme !== "file") {
+      // If the repository isn't local, fidl-format won't be runnable
+      // even if present.
+      continue;
+    }
+
+    const basePath = path.dirname(uri.fsPath);
+    const toolPath = findFidlFormatInFolder(basePath);
+    if (toolPath === null) {
+      continue;
+    }
+
+    return toolPath;
+  }
+
+  return null;
 }
 
 /**
@@ -119,40 +123,41 @@ async function guessFidlFormatPathFromWorkspace(): Promise<string | null> {
  * @returns the absolute path to fidl-format or null if it couldn't be found.
  */
 function guessFidlFormatPathFromAncestors(): string | null {
-    const folders = vscode.workspace.workspaceFolders;
-    if (!folders) {
-        return null;
-    }
-
-    for (const folder of folders) {
-        if (folder.uri.scheme !== 'file') {
-            // If the repository isn't local, fidl-format won't be runnable
-            // even if present.
-            continue;
-        }
-
-        let folderPath;
-
-        // Traverse through parent repositories until the direct child of the
-        // root directory.
-        for (folderPath = folder.uri.fsPath;
-            path.dirname(folderPath) !== folderPath;
-            folderPath = path.dirname(folderPath)) {
-
-            const toolPath = findFidlFormatInFolder(folderPath);
-            if (toolPath) {
-                return toolPath;
-            }
-        }
-
-        // Also check the root directory.
-        const toolPath = findFidlFormatInFolder(folderPath);
-        if (toolPath) {
-            return toolPath;
-        }
-    }
-
+  const folders = vscode.workspace.workspaceFolders;
+  if (!folders) {
     return null;
+  }
+
+  for (const folder of folders) {
+    if (folder.uri.scheme !== "file") {
+      // If the repository isn't local, fidl-format won't be runnable
+      // even if present.
+      continue;
+    }
+
+    let folderPath;
+
+    // Traverse through parent repositories until the direct child of the
+    // root directory.
+    for (
+      folderPath = folder.uri.fsPath;
+      path.dirname(folderPath) !== folderPath;
+      folderPath = path.dirname(folderPath)
+    ) {
+      const toolPath = findFidlFormatInFolder(folderPath);
+      if (toolPath) {
+        return toolPath;
+      }
+    }
+
+    // Also check the root directory.
+    const toolPath = findFidlFormatInFolder(folderPath);
+    if (toolPath) {
+      return toolPath;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -162,19 +167,20 @@ function guessFidlFormatPathFromAncestors(): string | null {
  * tool isn't set.
  */
 export function getFidlFormatToolPathFromPreferences(): string | null {
-    let formatTool: string | undefined | null
-        = vscode.workspace.getConfiguration('fidl').get('tools.formatter');
+  let formatTool: string | undefined | null = vscode.workspace
+    .getConfiguration("fidl")
+    .get("tools.formatter");
 
-    if (formatTool) {
-        try {
-            fs.accessSync(formatTool, fs.constants.X_OK);
-        } catch (err) {
-            throw new FormatToolError(FormatToolErrorCause.ToolNotExecutable);
-        }
-        return formatTool;
-    } else {
-        return null;
+  if (formatTool) {
+    try {
+      fs.accessSync(formatTool, fs.constants.X_OK);
+    } catch (err) {
+      throw new FormatToolError(FormatToolErrorCause.ToolNotExecutable);
     }
+    return formatTool;
+  } else {
+    return null;
+  }
 }
 
 /**
@@ -182,29 +188,31 @@ export function getFidlFormatToolPathFromPreferences(): string | null {
  * value of an empty string is found, an error is shown as a notification.
  */
 export async function guessFidlFormatToolPath(): Promise<string> {
-    let formatTool: string | undefined | null
-        = getFidlFormatToolPathFromPreferences();
+  let formatTool:
+    | string
+    | undefined
+    | null = getFidlFormatToolPathFromPreferences();
 
-    // Guessing by ancestor is faster than searching a large workspace for the
-    // Fuchsia root, so we try this approach first.
-    if (!formatTool) {
-        formatTool = guessFidlFormatPathFromAncestors();
-    }
+  // Guessing by ancestor is faster than searching a large workspace for the
+  // Fuchsia root, so we try this approach first.
+  if (!formatTool) {
+    formatTool = guessFidlFormatPathFromAncestors();
+  }
 
-    if (!formatTool) {
-        formatTool = await guessFidlFormatPathFromWorkspace();
-    }
+  if (!formatTool) {
+    formatTool = await guessFidlFormatPathFromWorkspace();
+  }
 
-    if (!formatTool) {
-        throw new FormatToolError(FormatToolErrorCause.ToolNotSpecified);
-    }
+  if (!formatTool) {
+    throw new FormatToolError(FormatToolErrorCause.ToolNotSpecified);
+  }
 
-    try {
-        // Throws if tool is not present or not executable.
-        fs.accessSync(formatTool, fs.constants.X_OK);
-    } catch (err) {
-        throw new FormatToolError(FormatToolErrorCause.ToolNotExecutable);
-    }
+  try {
+    // Throws if tool is not present or not executable.
+    fs.accessSync(formatTool, fs.constants.X_OK);
+  } catch (err) {
+    throw new FormatToolError(FormatToolErrorCause.ToolNotExecutable);
+  }
 
-    return formatTool;
+  return formatTool;
 }

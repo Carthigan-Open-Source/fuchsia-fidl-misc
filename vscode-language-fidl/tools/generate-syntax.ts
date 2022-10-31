@@ -426,7 +426,35 @@ const tmLanguage: TmLanguage = {
       patterns: [include("attribute-with-args"), include("attribute-no-args")],
     },
     method: {
+      // Order is important, as the first match is used. So we put events first,
+      // since those are differentiated by the -> *before* the method name, so
+      // they don't accidentally read the strict/flexible as the method/event
+      // name. Then we put methods with modifiers separate from methods without
+      // modifiers since otherwise the modifier gets read as the method name.
       patterns: [
+        // Event, with or without separators.
+        block({
+          name: "meta.method",
+          begin: seq(
+            // For events, the required -> separator prevents the
+            // strict/flexible from being read as the method name, so we can use
+            // optional for the modifiers here, unlike with normal methods.
+            optional(METHOD_MODIFIERS),
+            separator("->"),
+            named(IDENTIFIER, "entity.name.function")
+          ),
+          end: EOL,
+          patterns: [
+            include("method-argument"),
+            separator("->"),
+            keyword("error"),
+            ...WITH_COMMENTS_AND_ATTRIBUTES,
+            include("type-constructor"),
+          ],
+        }),
+        // Method with strict/flexible.
+        // This has to be separate from methods without modifiers because
+        // otherwise strict/flexible gets treated as the method name.
         block({
           name: "meta.method",
           begin: seq(
@@ -442,6 +470,7 @@ const tmLanguage: TmLanguage = {
             include("type-constructor"),
           ],
         }),
+        // Method without strict/flexible modifiers.
         block({
           name: "meta.method",
           begin: seq(named(IDENTIFIER, "entity.name.function")),

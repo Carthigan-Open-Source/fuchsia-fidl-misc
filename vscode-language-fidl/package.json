@@ -66,6 +66,11 @@
 						"type": "string",
 						"description": "Specifies the absolute path to the fidl-format tool.",
 						"default": ""
+					},
+					"fidl.tools.experiments": {
+						"type": "array",
+						"description": "Specifies experiments to pass to fidlc.",
+						"default": []
 					}
 				}
 			}

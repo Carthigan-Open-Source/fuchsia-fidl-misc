@@ -59,6 +59,7 @@ func main() {
 	cwd := filepath.Dir(ex)
 
 	analyzer := analysis.NewAnalyzer(
+		// Config from VSCode will be loaded via LSP to replace this config.
 		analysis.Config{
 			BuildRootDir:   fuchsiaDir,
 			FidlcPath:      fmt.Sprintf("%s/fidlc", cwd),

@@ -22,10 +22,11 @@ import (
 // This config will be exposed where possible as settings in FIDL LSP client IDE
 // extensions.
 type Config struct {
-	BuildRootDir   string
-	FidlcPath      string
-	FidlLintPath   string
-	FidlFormatPath string
+	BuildRootDir    string
+	FidlcPath       string
+	FidlLintPath    string
+	FidlFormatPath  string
+	FidlExperiments []string
 }
 
 // A Library is a set of information about a FIDL library, including build
@@ -45,11 +46,11 @@ type Library struct {
 
 // Analyzer compiles FIDL libraries and extracts analyses from them, including
 // diagnostics.
-// * inputFilesFIDL is a map from documents open in the editor to the absolute
-//   filepath of the corresponding temporary file that Analyzer uses as input
-//   for fidlc, etc.
-// * inputFileJSON is a map from FIDL library name to an absolute filepath to
-//   its JSON IR.
+//   - inputFilesFIDL is a map from documents open in the editor to the absolute
+//     filepath of the corresponding temporary file that Analyzer uses as input
+//     for fidlc, etc.
+//   - inputFileJSON is a map from FIDL library name to an absolute filepath to
+//     its JSON IR.
 type Analyzer struct {
 	// Where to find the fuchsia directory and FIDL tools.
 	cfg Config
@@ -154,6 +155,9 @@ func (a *Analyzer) SetConfig(cfg Config) {
 	}
 	if cfg.FidlFormatPath != "" {
 		a.cfg.FidlFormatPath = cfg.FidlFormatPath
+	}
+	if len(cfg.FidlExperiments) != 0 {
+		a.cfg.FidlExperiments = cfg.FidlExperiments
 	}
 }
 

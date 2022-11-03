@@ -25,9 +25,10 @@ type clientConfig struct {
 }
 
 type toolsConfig struct {
-	Compiler  string `json:"compiler,omitempty"`
-	Linter    string `json:"linter,omitempty"`
-	Formatter string `json:"formatter,omitempty"`
+	Compiler    string   `json:"compiler,omitempty"`
+	Linter      string   `json:"linter,omitempty"`
+	Formatter   string   `json:"formatter,omitempty"`
+	Experiments []string `json:"experiments"`
 }
 
 func (h *LangHandler) requestConfiguration(ctx context.Context, conn *jsonrpc2.Conn) {
@@ -80,10 +81,11 @@ func (h *LangHandler) updateConfig(ctx context.Context, conn *jsonrpc2.Conn, cfg
 	}
 
 	h.analyzer.SetConfig(analysis.Config{
-		BuildRootDir:   cfg.BuildRoot,
-		FidlcPath:      cfg.Tools.Compiler,
-		FidlLintPath:   cfg.Tools.Linter,
-		FidlFormatPath: cfg.Tools.Formatter,
+		BuildRootDir:    cfg.BuildRoot,
+		FidlcPath:       cfg.Tools.Compiler,
+		FidlLintPath:    cfg.Tools.Linter,
+		FidlFormatPath:  cfg.Tools.Formatter,
+		FidlExperiments: cfg.Tools.Experiments,
 	})
 
 	// Re-analyze files that could have been affected by the new config

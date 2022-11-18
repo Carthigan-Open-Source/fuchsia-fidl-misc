@@ -161,6 +161,31 @@
             ]
         },
         {
+            "name": "meta.service-block.fidl",
+            "begin": "\\b(service)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*{",
+            "beginCaptures": {
+                "1": {
+                    "name": "keyword.control"
+                },
+                "2": {
+                    "name": "entity.name.namespace"
+                }
+            },
+            "end": "}",
+            "endCaptures": {},
+            "patterns": [
+                {
+                    "include": "#comments"
+                },
+                {
+                    "include": "#attributes"
+                },
+                {
+                    "include": "#layout-member"
+                }
+            ]
+        },
+        {
             "name": "meta.type.fidl",
             "begin": "\\b(type)\\b\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)\\s*(=)",
             "beginCaptures": {

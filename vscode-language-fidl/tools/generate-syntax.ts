@@ -423,6 +423,17 @@ const tmLanguage: TmLanguage = {
       ],
     }),
 
+    // Services
+    block({
+      name: "meta.service-block",
+      begin: seq(keyword("service"), INTERFACE, "{"),
+      end: "}",
+      // The "layout-member" include is technically more general that what is allowed in a service
+      // (ex, it allows table-like ordinaled members like "1: name Type;"), and in fact doesn't
+      // check that all members are `PROTOCOL_END`. It is simply re-used here for simplicity's sake.
+      patterns: [...WITH_COMMENTS_AND_ATTRIBUTES, include("layout-member")],
+    }),
+
     // Type declaration
     block({
       name: "meta.type",

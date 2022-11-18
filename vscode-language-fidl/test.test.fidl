@@ -164,3 +164,8 @@ open protocol Foo {
 ajar protocol Foo {};
 
 closed protocol Foo {};
+
+service FooService {
+    first_foo client_end:<Foo>;
+    second_foo client_end:<Foo>;
+};

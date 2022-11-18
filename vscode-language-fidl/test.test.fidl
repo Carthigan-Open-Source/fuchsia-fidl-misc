@@ -76,6 +76,13 @@ type Foo = struct {
     f6 string = "foo";
 };
 
+type Foo = resource struct {
+    f1 client_end:<Foo>;
+    f2 server_end:<Foo>;
+    f3 client_end:<Foo, optional>;
+    f4 server_end:<Foo, optional>;
+};
+
 @foo
 @bar()
 @foobar("hi")

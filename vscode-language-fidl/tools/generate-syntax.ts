@@ -280,12 +280,32 @@ const LAYOUT_KIND = one_of(
   keyword("bits")
 );
 
+const PROTOCOL_END = named(
+  one_of_words("client_end", "server_end"),
+  "entity.name.type"
+);
+
 const SUBTYPE = seq(separator(":"), LAYOUT_REFERENCE);
+
+const OPTIONAL = named(
+  word("optional"),
+  "storage.type.modifier"
+);
 
 // currently the only valid placement for a type layout parameter is the
 // first parameter, so take advantage of this fact to simplify this rule
 const TYPE_PARAMETERS = angle_brackets(
   seq(LAYOUT_REFERENCE, optional(seq(separator(","), NUMERIC_CONSTANT)))
+);
+
+// currently the only valid placement for an interface as the first parameter, so take advantage of
+// this fact to simplify this rule. The only valid second argument is the optional "constant", which
+// is highlighted as a `NUMERIC_CONSTANT` to conform with the style used elsewhere.
+const PROTOCOL_END_PARAMETERS = angle_brackets(
+  seq(
+    named(COMPOUND_IDENTIFIER, entity_name_interface),
+    optional(seq(separator(","), OPTIONAL)),
+  )
 );
 
 // Checks
@@ -318,6 +338,9 @@ LAYOUT_MODIFIERS.assert("resource flexible");
 
 TYPE_PARAMETERS.assert("<Foo, 3>");
 TYPE_PARAMETERS.assert("<Foo>");
+
+PROTOCOL_END_PARAMETERS.assert("<Foo, optional>");
+PROTOCOL_END_PARAMETERS.assert("<Foo>");
 
 INLINE_LAYOUT_PREFIX.assert("resource flexible struct {");
 INLINE_LAYOUT_PREFIX.assert("strict enum : int32 {");
@@ -528,11 +551,23 @@ const tmLanguage: TmLanguage = {
     },
     "type-constructor": {
       patterns: [
+        include("type-protocol-end"),
         include("type-constructor-inline"),
         include("type-constructor-inline-arg"),
         include("type-constructor-reference"),
         // this must go last, so that we attempt to match on all unconstrained constructors first
         include("type-constraints"),
+      ],
+    },
+    // a special path to handle protocol ends
+    "type-protocol-end": {
+      patterns: [
+        block({
+          name: "meta.type-protocol-end",
+          begin: PROTOCOL_END,
+          end: PROTOCOL_END_PARAMETERS,
+          patterns: [match("meta.separator", separator(":"))],
+        }),
       ],
     },
     // a type constructor that contains an inline layout, e.g. `foo struct { ... };

@@ -99,7 +99,7 @@
 		"@types/oniguruma": "^7.0.1",
 		"@types/tmp": "^0.1.0",
 		"@types/vscode": "^1.45.1",
-		"mocha": "^6.2.3",
+		"mocha": "^10.1.0",
 		"oniguruma": "^7.2.3",
 		"prettier": "^2.0.5",
 		"ts-node": "^8.10.2",

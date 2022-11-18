@@ -63,3 +63,10 @@
 - Fixed several syntax highlighting bugs
 - Implemented full support for [RFC-0086](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0086_rfc_0050_attributes)
 - Implemented full support for [RFC-0087](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0087_fidl_method_syntax)
+
+# v0.5.0
+
+- Implemented full support for [RFC-00138](https://fuchsia.dev/fuchsia-src/contribute/governance/rfcs/0138_handling_unknown_interactions)
+- Improved protocol and service highlighting (https://fxbug.dev/99302).
+- Fixed alias and const LHS type highlighting (https://fxbug.dev/99302).
+- Fixed a bug regarding the LSP server's interaction with the formatter (https://fxbug.dev/103606).

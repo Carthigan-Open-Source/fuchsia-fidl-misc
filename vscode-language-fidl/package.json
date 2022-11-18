@@ -3,7 +3,7 @@
 	"displayName": "FIDL Language Support",
 	"description": "Support for FIDL files",
 	"license": "SEE LICENSE IN LICENSE",
-	"version": "0.4.1",
+	"version": "0.5.0",
 	"publisher": "fuchsia-authors",
 	"engines": {
 		"vscode": "^1.45.1"
@@ -104,7 +104,8 @@
 		"prettier": "^2.0.5",
 		"ts-node": "^8.10.2",
 		"tslint": "^6.1.2",
-		"typescript": "^3.9.5"
+		"typescript": "^3.9.5",
+		"vsce": "^2.14.0"
 	},
 	"__metadata": {
 		"id": "0eda5a5d-beca-458d-9855-7994a1f8d22c",

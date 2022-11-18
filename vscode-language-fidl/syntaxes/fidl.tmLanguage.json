@@ -132,7 +132,7 @@
                     "name": "keyword.control"
                 },
                 "3": {
-                    "name": "entity.name.type"
+                    "name": "entity.name.interface"
                 }
             },
             "end": "}",
@@ -151,7 +151,7 @@
                             "name": "keyword.control"
                         },
                         "2": {
-                            "name": "entity.name.type"
+                            "name": "entity.name.interface"
                         }
                     }
                 },

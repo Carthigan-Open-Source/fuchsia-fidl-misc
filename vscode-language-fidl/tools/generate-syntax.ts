@@ -246,6 +246,16 @@ const PRIMITIVE_TYPE = named(
 );
 const EOL = new NamedPattern("(;)", ["punctuation.terminator"]);
 const LIBRARY_NAME = named(COMPOUND_IDENTIFIER, "entity.name.type");
+
+// This should ideally be [entity.name.interface], but [VSCode] does not seem to support that
+// textMate scope by default, implying that basically no themes will have it set. As a fallback, we
+// use "entity.name.namespace" instead, which VSCode does recognize and colorize properly.
+//
+// [entity.name.interface]: https://www.sublimetext.com/docs/scope_naming.html#entity
+// [VSCode]: https://code.visualstudio.com/docs/cpp/colorization-cpp#_intellisense-tokens-and-scopes
+const entity_name_interface = "entity.name.namespace";
+
+const INTERFACE = named(IDENTIFIER, entity_name_interface);
 const LOCAL_TYPE = named(IDENTIFIER, "entity.name.type");
 const LAYOUT_REFERENCE = named(COMPOUND_IDENTIFIER, "entity.name.type");
 const VARIABLE = named(IDENTIFIER, "variable");
@@ -381,11 +391,11 @@ const tmLanguage: TmLanguage = {
     // Protocols
     block({
       name: "meta.protocol-block",
-      begin: seq(PROTOCOL_MODIFIERS, keyword("protocol"), LOCAL_TYPE, "{"),
+      begin: seq(PROTOCOL_MODIFIERS, keyword("protocol"), INTERFACE, "{"),
       end: "}",
       patterns: [
         ...WITH_COMMENTS_AND_ATTRIBUTES,
-        seq(keyword("compose"), named(COMPOUND_IDENTIFIER, "entity.name.type")),
+        seq(keyword("compose"), named(COMPOUND_IDENTIFIER, entity_name_interface)),
         include("method"),
       ],
     }),

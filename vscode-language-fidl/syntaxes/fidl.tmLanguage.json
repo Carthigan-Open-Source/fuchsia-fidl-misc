@@ -68,7 +68,7 @@
                     "name": "keyword.control"
                 },
                 "2": {
-                    "name": "variable.alias"
+                    "name": "entity.name.type"
                 },
                 "3": {
                     "name": "punctuation.separator"
@@ -100,7 +100,7 @@
                     "name": "variable.constant"
                 },
                 "3": {
-                    "name": "storage.type"
+                    "name": "entity.name.type"
                 },
                 "4": {
                     "name": "storage.type.basic"

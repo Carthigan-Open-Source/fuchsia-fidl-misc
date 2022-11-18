@@ -390,7 +390,7 @@ const tmLanguage: TmLanguage = {
       name: "meta.type-alias",
       begin: seq(
         keyword("alias"),
-        named(IDENTIFIER, "variable.alias"),
+        named(IDENTIFIER, "entity.name.type"),
         separator("="),
         LAYOUT_REFERENCE
       ),
@@ -404,7 +404,7 @@ const tmLanguage: TmLanguage = {
       begin: seq(
         keyword("const"),
         named(IDENTIFIER, "variable.constant"),
-        named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "storage.type"),
+        named(one_of(COMPOUND_IDENTIFIER, PRIMITIVE_TYPE), "entity.name.type"),
         separator("=")
       ),
       end: EOL,

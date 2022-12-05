@@ -287,10 +287,7 @@ const PROTOCOL_END = named(
 
 const SUBTYPE = seq(separator(":"), LAYOUT_REFERENCE);
 
-const OPTIONAL = named(
-  word("optional"),
-  "storage.type.modifier"
-);
+const OPTIONAL = named(word("optional"), "storage.type.modifier");
 
 // currently the only valid placement for a type layout parameter is the
 // first parameter, so take advantage of this fact to simplify this rule
@@ -301,11 +298,14 @@ const TYPE_PARAMETERS = angle_brackets(
 // currently the only valid placement for an interface as the first parameter, so take advantage of
 // this fact to simplify this rule. The only valid second argument is the optional "constant", which
 // is highlighted as a `NUMERIC_CONSTANT` to conform with the style used elsewhere.
-const PROTOCOL_END_PARAMETERS = angle_brackets(
-  seq(
-    named(COMPOUND_IDENTIFIER, entity_name_interface),
-    optional(seq(separator(","), OPTIONAL)),
-  )
+const PROTOCOL_END_PARAMETERS = one_of(
+  angle_brackets(
+    seq(
+      named(COMPOUND_IDENTIFIER, entity_name_interface),
+      optional(seq(separator(","), OPTIONAL))
+    )
+  ),
+  named(COMPOUND_IDENTIFIER, entity_name_interface)
 );
 
 // Checks
@@ -418,7 +418,10 @@ const tmLanguage: TmLanguage = {
       end: "}",
       patterns: [
         ...WITH_COMMENTS_AND_ATTRIBUTES,
-        seq(keyword("compose"), named(COMPOUND_IDENTIFIER, entity_name_interface)),
+        seq(
+          keyword("compose"),
+          named(COMPOUND_IDENTIFIER, entity_name_interface)
+        ),
         include("method"),
       ],
     }),

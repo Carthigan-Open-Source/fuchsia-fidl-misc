@@ -551,7 +551,7 @@
                             "name": "entity.name.type"
                         }
                     },
-                    "end": "(<)\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(,)\\s*(\\boptional\\b))?\\s*(>)",
+                    "end": "(?:(<)\\s*(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*)\\s*(?:(,)\\s*(\\boptional\\b))?\\s*(>)|(\\b[a-zA-Z_][0-9a-zA-Z_]*\\b(?:\\.\\b[a-zA-Z_][0-9a-zA-Z_]*\\b)*))",
                     "endCaptures": {
                         "1": {
                             "name": "punctuation.bracket.angle"
@@ -567,6 +567,9 @@
                         },
                         "5": {
                             "name": "punctuation.bracket.angle"
+                        },
+                        "6": {
+                            "name": "entity.name.namespace"
                         }
                     },
                     "patterns": [

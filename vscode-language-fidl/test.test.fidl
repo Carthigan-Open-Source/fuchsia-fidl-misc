@@ -78,9 +78,11 @@ type Foo = struct {
 
 type Foo = resource struct {
     f1 client_end:<Foo>;
-    f2 server_end:<Foo>;
-    f3 client_end:<Foo, optional>;
-    f4 server_end:<Foo, optional>;
+    f2 client_end:Foo;
+    f3 server_end:<Foo>;
+    f4 server_end:Foo;
+    f5 client_end:<Foo, optional>;
+    f6 server_end:<Foo, optional>;
 };
 
 @foo

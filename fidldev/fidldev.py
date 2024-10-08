@@ -145,8 +145,8 @@ test_parser.add_argument(
     "--fx-test-args",
     "-t",
     help=
-    "Extra flags and arguments to pass to any invocations of fx test. The flag value is passed verbatim. By default, only '-v' is used.",
-    default='-v',
+    "Extra flags and arguments to pass to any invocations of fx test. The flag value is passed verbatim. By default, only '-o' is used.",
+    default='-o',
 )
 test_parser.add_argument(
     "--gtest_filter",

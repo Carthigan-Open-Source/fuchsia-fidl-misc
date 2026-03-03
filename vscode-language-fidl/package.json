@@ -81,7 +81,7 @@
 		"type": "git",
 		"url": "https://fuchsia.googlesource.com/fidl-misc/+/refs/heads/master/vscode-language-fidl/"
 	},
-	"icon": "images/fuchsia_logo_128x128.png",
+	"icon": "images/fuchsia_icon_256x256.png",
 	"activationEvents": [
 		"onLanguage:fidl"
 	],

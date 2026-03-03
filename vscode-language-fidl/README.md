@@ -33,6 +33,11 @@ npm install
 npm run-script build-syntax
 ```
 
+## Legal Notice
+
+Use of the Fuchsia core developer tools is subject to the [Google Terms of Service](https://policies.google.com/terms).
+The [Google Privacy Policy](https://policies.google.com/privacy) describes how data is handled in your use of this service.
+
 [fidl]: https://fuchsia.dev/fuchsia-src/development/languages/fidl
 [fidl-lsp-readme]: https://fuchsia.googlesource.com/fidl-misc/+/refs/heads/master/fidl-lsp/README.md
 [extension]: https://marketplace.visualstudio.com/items?itemName=fuchsia-authors.language-fidl

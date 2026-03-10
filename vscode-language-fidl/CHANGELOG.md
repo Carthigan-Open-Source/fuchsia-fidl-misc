@@ -70,3 +70,7 @@
 - Improved protocol and service highlighting (https://fxbug.dev/99302).
 - Fixed alias and const LHS type highlighting (https://fxbug.dev/99302).
 - Fixed a bug regarding the LSP server's interaction with the formatter (https://fxbug.dev/103606).
+
+# v0.5.1
+
+- Update icon

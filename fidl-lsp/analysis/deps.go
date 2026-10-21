@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/ioutil"
+	"path/filepath"
 
 	"fidl-lsp/third_party/fidlgen"
 
@@ -22,8 +23,10 @@ import (
 type CompiledLibraries []CompiledLibrary
 
 // CompiledLibrary represents the build information for a single FIDL library,
-// including its name, its constituent files, its dependencies, and the absolute
-// filepath to its compiled JSON IR.
+// including its name, its constituent files, its dependencies, and the
+// filepath to its compiled JSON IR. In fidl_project.json these paths may be
+// absolute or relative to the directory containing fidl_project.json;
+// LoadFidlProject resolves them to absolute paths.
 type CompiledLibrary struct {
 	Name  string
 	Files []string
@@ -32,6 +35,8 @@ type CompiledLibrary struct {
 }
 
 // LoadFidlProject builds a CompiledLibraries out of a fidl_project.json file.
+// Relative paths in the file are resolved against the directory containing it
+// (the build directory), so the result always contains absolute paths.
 func LoadFidlProject(fidlProjectPath string) (CompiledLibraries, error) {
 	data, err := ioutil.ReadFile(fidlProjectPath)
 	if err != nil {
@@ -42,7 +47,30 @@ func LoadFidlProject(fidlProjectPath string) (CompiledLibraries, error) {
 	if err := json.Unmarshal(data, &libraries); err != nil {
 		return nil, fmt.Errorf("failed to deserialize compiled libraries: %s", err)
 	}
+
+	baseDir, err := filepath.Abs(filepath.Dir(fidlProjectPath))
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve directory of %s: %s", fidlProjectPath, err)
+	}
+	for i := range libraries {
+		lib := &libraries[i]
+		if lib.JSON != "" {
+			lib.JSON = resolvePath(baseDir, lib.JSON)
+		}
+		for j, file := range lib.Files {
+			lib.Files[j] = resolvePath(baseDir, file)
+		}
+	}
 	return libraries, nil
+}
+
+// resolvePath returns `path` unchanged (but cleaned) if it is absolute,
+// otherwise `path` joined to `baseDir`.
+func resolvePath(baseDir, path string) string {
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path)
+	}
+	return filepath.Join(baseDir, path)
 }
 
 // A libraryMap stores information derived about a group of libraries.

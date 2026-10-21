@@ -5,7 +5,12 @@
 package analysis_test
 
 import (
+	"io/ioutil"
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"fidl-lsp/analysis"
 	"fidl-lsp/state"
@@ -289,5 +294,56 @@ using fuchsia.foo;
 	analyzer.Analyze(fs, "bar.fidl")
 	if _, err := analyzer.FindDeps(fs, "foo.fidl"); err == nil {
 		t.Errorf("expect error on import cycle")
+	}
+}
+
+// writeFidlProject writes `contents` to <tmp>/out/default/fidl_project.json and
+// returns the temporary root directory and the path to the written file.
+func writeFidlProject(t *testing.T, contents string) (string, string) {
+	t.Helper()
+	root, err := ioutil.TempDir("", "fidl-lsp-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	buildDir := filepath.Join(root, "out", "default")
+	if err := os.MkdirAll(buildDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(buildDir, "fidl_project.json")
+	if err := ioutil.WriteFile(path, []byte(contents), 0644); err != nil {
+		t.Fatal(err)
+	}
+	return root, path
+}
+
+func TestLoadFidlProjectRelativePaths(t *testing.T) {
+	root, path := writeFidlProject(t, `[
+	{
+		"name": "fuchsia.foo",
+		"files": ["../../sdk/fidl/fuchsia.foo/foo.fidl", "gen/fuchsia.foo/generated.fidl"],
+		"json": "fidling/gen/sdk/fidl/fuchsia.foo/fuchsia.foo.fidl.json",
+		"deps": ["fuchsia.bar"]
+	}
+]`)
+	defer os.RemoveAll(root)
+
+	libs, err := analysis.LoadFidlProject(path)
+	if err != nil {
+		t.Fatalf("failed to load fidl_project.json: %s", err)
+	}
+	buildDir := filepath.Join(root, "out", "default")
+	want := analysis.CompiledLibraries{
+		{
+			Name: "fuchsia.foo",
+			Files: []string{
+				filepath.Join(root, "sdk", "fidl", "fuchsia.foo", "foo.fidl"),
+				filepath.Join(buildDir, "gen", "fuchsia.foo", "generated.fidl"),
+			},
+			Deps: []string{"fuchsia.bar"},
+			JSON: filepath.Join(buildDir, "fidling", "gen", "sdk", "fidl", "fuchsia.foo", "fuchsia.foo.fidl.json"),
+		},
+	}
+	if diff := cmp.Diff(want, libs); diff != "" {
+		t.Errorf("LoadFidlProject(%s) mismatch (-want +got):\n%s", path, diff)
 	}
 }

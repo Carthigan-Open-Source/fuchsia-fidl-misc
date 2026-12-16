@@ -1,0 +1,5 @@
+@Subdir linux
+fuchsia/sdk/core/linux-amd64 latest
+
+@Subdir mac
+fuchsia/sdk/core/mac-amd64 latest

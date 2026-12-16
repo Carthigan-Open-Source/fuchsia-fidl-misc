@@ -1,0 +1,10 @@
+*.pyc
+__pycache__
+
+fidl-lsp/sdk/
+fidl-lsp/go.sum
+
+vscode-language-fidl/bin
+node_modules/
+out/
+/language-fidl-*.vsix
